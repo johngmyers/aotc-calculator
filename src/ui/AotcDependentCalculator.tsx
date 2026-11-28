@@ -312,6 +312,7 @@ export function AotcDependentCalculator({
                     key={`student-${studentNumber}`}
                     studentNumber={studentNumber}
                     hidden={ignoreRest}
+                    stayWithinVitaScope={stayWithinVitaScope}
                     taxYear={taxYear as FederalTaxYear}
                     expensesCap={claimantTaxRules.aotc?.secondTierCap ?? 1}
                     onNameChange={getStudentNameChangeHandler(index)}

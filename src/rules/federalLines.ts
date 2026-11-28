@@ -21,6 +21,8 @@ export type FederalLineRevision = {
     otherItemizedExpenses: FormLineRefs
     taxBeforeNonrefundableCredits: FormLineRefs
     nonrefundableCredits: FormLineRefs
+    parentFilingStatus: FormLineRefs
+    parentTaxableIncome: FormLineRefs
 }
 
 export const FEDERAL_LINE_REVISIONS: Record<number, FederalLineRevision> = {
@@ -66,6 +68,16 @@ export const FEDERAL_LINE_REVISIONS: Record<number, FederalLineRevision> = {
                 {kind: "form", form: "1040", line: "21"},
                 {kind: "form", form: "1040-SR", line: "21"},
             ],
+        },
+        parentFilingStatus: {
+            refs: [
+                {kind: "form", form: "8615", line: "C"},
+            ]
+        },
+        parentTaxableIncome: {
+            refs: [
+                {kind: "form", form: "8615", line: "6"},
+            ]
         },
     },
     // Example if AGI moves to a schedule in a later revision:

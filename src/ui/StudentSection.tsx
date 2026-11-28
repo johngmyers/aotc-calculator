@@ -8,10 +8,12 @@ import {HelpTooltip} from "./HelpTooltip.js";
 import {calculateTaxes, GrossIncome} from "../calc/calculateTaxes.js";
 import {areStudentExpenseCostsEqual, StudentExpenseCost} from "../calc/optimizeAotc.js";
 import {getFederalLineRevision} from "../rules/federalLines.js";
+import {SubjectToKiddieTax} from "./SubjectToKiddieTax.js";
 
 export interface StudentSectionProps {
     studentNumber: number
     hidden: boolean
+    stayWithinVitaScope: boolean
     taxYear: FederalTaxYear
     expensesCap: number
     onNameChange: (name: string) => void
@@ -80,6 +82,7 @@ function computeStudentExpenseCosts({
 export function StudentSection({
                                    studentNumber,
                                    hidden,
+                                   stayWithinVitaScope,
                                    taxYear,
                                    expensesCap,
                                    onNameChange,
@@ -94,6 +97,15 @@ export function StudentSection({
     const filingStatusSelectId = useId();
     const [filingStatus, setFilingStatus] = useState<FilingStatus>("single");
     const [spouseItemizesDeductions, setSpouseItemizesDeductions] = useState(false);
+    const [subjectToKiddieTax, setSubjectToKiddieTax] = useState<boolean>(false);
+    const parentFilingStatusSelectId = useId();
+    const [parentFilingStatus, setParentFilingStatus] = useState<FilingStatus>("mfj");
+    const parentTaxableIncomeId = useId();
+    const [parentTaxableIncome, setParentTaxableIncome] = useState<number | undefined>(undefined);
+    const parentLtcgId = useId();
+    const [parentLtcg, setParentLtcg] = useState<number | undefined>(undefined);
+    const directlyConnectedItemizedDeductionsId = useId();
+    const [directlyConnectedItemizedDeductions, setDirectlyConnectedItemizedDeductions] = useState<number | undefined>(undefined);
     const agiId = useId();
     const [agi, setAgi] = useState<number | undefined>(undefined);
     const earnedIncomeId = useId();
@@ -128,6 +140,13 @@ export function StudentSection({
             if (agi === undefined) {
                 return [];
             }
+            const parent = subjectToKiddieTax ? {
+                income: {
+                    taxableIncome: parentTaxableIncome ?? 0,
+                    ltcg: parentLtcg ?? 0,
+                },
+                rules: FederalRules[taxYear as FederalTaxYear]?.[parentFilingStatus],
+            } : undefined;
             const baseGrossIncome = {
                 claimedAsDependent: true,
                 agi: agi,
@@ -140,6 +159,8 @@ export function StudentSection({
                 salt: salt,
                 otherItemizedExpenses: otherItemizedExpenses,
                 taxableScholarships: minTaxableScholarships ?? 0,
+                parent: parent,
+                directlyConnectedItemizedDeductions: directlyConnectedItemizedDeductions,
             }
             return computeStudentExpenseCosts({
                 taxYear,
@@ -160,6 +181,11 @@ export function StudentSection({
         expensesCap,
         filingStatus,
         spouseItemizesDeductions,
+        subjectToKiddieTax,
+        parentFilingStatus,
+        parentTaxableIncome,
+        parentLtcg,
+        directlyConnectedItemizedDeductions,
         agi,
         earnedIncome,
         ltcg,
@@ -217,6 +243,77 @@ export function StudentSection({
                     />
                     {t("spouseItemizesDeductionsLabel")}
                 </label>
+            </div>,
+            <SubjectToKiddieTax
+                key="subject-to-kiddie-tax"
+                t={t}
+                filingStatus={filingStatus}
+                onChange={setSubjectToKiddieTax}
+            />,
+            <div key="parent-filing-status" hidden={!subjectToKiddieTax || stayWithinVitaScope}>
+                <label htmlFor={parentFilingStatusSelectId}>{t("studentParentFilingStatusLabel")}</label>{" "}
+                <select
+                    id={parentFilingStatusSelectId}
+                    value={parentFilingStatus}
+                    onChange={(e) => setParentFilingStatus(e.target.value as FilingStatus)}
+                >
+                    {FILING_STATUS_ORDER.map((status) => (
+                        <option key={status} value={status}>
+                            {t(FILING_STATUS_LABEL_KEYS[status])}
+                        </option>
+                    ))}
+                </select>
+                {" "}
+                <HelpTooltip
+                    t={t}
+                    lineRefs={federalLineRevision.parentFilingStatus}
+                />
+            </div>,
+            <div key="parent-ti" hidden={!subjectToKiddieTax || stayWithinVitaScope}>
+                <label htmlFor={parentTaxableIncomeId}>{t("studentParentTaxableIncomeLabel")}</label>
+                <span className="required-indicator" aria-hidden="true">*</span>
+                {" "}
+                <IntegerInput
+                    id={parentTaxableIncomeId}
+                    value={parentTaxableIncome}
+                    onValueChange={setParentTaxableIncome}
+                    validator={valueRequired}
+                />
+                {" "}
+                <HelpTooltip
+                    t={t}
+                    lineRefs={federalLineRevision.parentTaxableIncome}
+                />
+            </div>,
+            <div key="parent-ltcg" hidden={!subjectToKiddieTax || stayWithinVitaScope}>
+                <label htmlFor={parentLtcgId}>{t("studentParentLtcgLabel")}</label>
+                {" "}
+                <IntegerInput
+                    id={parentLtcgId}
+                    value={parentLtcg}
+                    allowNegative={true}
+                    onValueChange={setParentLtcg}
+                />
+                {" "}
+                <HelpTooltip
+                    t={t}
+                    lineRefs={federalLineRevision.ltcg}
+                />
+            </div>,
+            <div key="directly-connected-deductions" hidden={!subjectToKiddieTax || stayWithinVitaScope}>
+                <label
+                    htmlFor={directlyConnectedItemizedDeductionsId}>{t("studentDirectlyConnectedItemizedDeductionsLabel")}</label>
+                {" "}
+                <IntegerInput
+                    id={directlyConnectedItemizedDeductionsId}
+                    value={directlyConnectedItemizedDeductions}
+                    onValueChange={setDirectlyConnectedItemizedDeductions}
+                />
+                {" "}
+                <HelpTooltip
+                    t={t}
+                    textKey="studentDirectlyConnectedItemizedDeductionsTooltip"
+                />
             </div>,
             <div key="agi">
                 <label htmlFor={agiId}>{t("agiLabel")}</label>

@@ -1,5 +1,5 @@
 import {afterEach, describe, expect, it, vi} from "vitest";
-import {cleanup, fireEvent, render, screen} from "@testing-library/react";
+import {cleanup, fireEvent, render, screen, within} from "@testing-library/react";
 import {StudentSection} from "../../src/ui/StudentSection.js";
 import {getTranslator, Translator} from "../../src/ui/i18n.js";
 import {FILING_STATUS_LABEL_KEYS, FILING_STATUS_ORDER} from "../../src/ui/AotcDependentCalculator.js";
@@ -28,6 +28,7 @@ describe("StudentSection", () => {
                 {...DEFAULT_PROPS}
                 studentNumber={1}
                 hidden={false}
+                stayWithinVitaScope={false}
                 onNameChange={onNameChange}
                 t={testT}
             />,
@@ -45,6 +46,7 @@ describe("StudentSection", () => {
             <StudentSection
                 {...DEFAULT_PROPS}
                 studentNumber={2}
+                stayWithinVitaScope={false}
                 hidden={false}
                 onNameChange={onNameChange}
                 t={testT}
@@ -65,6 +67,7 @@ describe("StudentSection", () => {
             <StudentSection
                 {...DEFAULT_PROPS}
                 studentNumber={1}
+                stayWithinVitaScope={false}
                 hidden={true}
                 onNameChange={vi.fn()}
                 t={testT}
@@ -82,6 +85,7 @@ describe("StudentSection", () => {
                 {...DEFAULT_PROPS}
                 studentNumber={1}
                 hidden={false}
+                stayWithinVitaScope={false}
                 onNameChange={vi.fn()}
                 t={testT}
             />,
@@ -108,6 +112,7 @@ describe("StudentSection", () => {
                 {...DEFAULT_PROPS}
                 studentNumber={1}
                 hidden={false}
+                stayWithinVitaScope={false}
                 onNameChange={vi.fn()}
                 t={testT}
             />,
@@ -132,6 +137,7 @@ describe("StudentSection", () => {
                 onExpenseCostsChange={onExpenseCostsChange}
                 studentNumber={1}
                 hidden={false}
+                stayWithinVitaScope={false}
                 onNameChange={vi.fn()}
                 t={testT}
             />,
@@ -161,6 +167,7 @@ describe("StudentSection", () => {
                 {...DEFAULT_PROPS}
                 studentNumber={1}
                 hidden={true}
+                stayWithinVitaScope={false}
                 onNameChange={vi.fn()}
                 t={testT}
             />,
@@ -185,6 +192,7 @@ describe("StudentSection", () => {
                 {...DEFAULT_PROPS}
                 studentNumber={1}
                 hidden={false}
+                stayWithinVitaScope={false}
                 onNameChange={vi.fn()}
                 t={testT}
             />,
@@ -221,6 +229,7 @@ describe("StudentSection", () => {
                 onExpenseCostsChange={onExpenseCostsChange}
                 studentNumber={1}
                 hidden={false}
+                stayWithinVitaScope={false}
                 onNameChange={vi.fn()}
                 t={testT}
             />,
@@ -270,6 +279,7 @@ describe("StudentSection", () => {
                 onExpenseCostsChange={onExpenseCostsChange}
                 studentNumber={1}
                 hidden={false}
+                stayWithinVitaScope={false}
                 onNameChange={vi.fn()}
                 t={testT}
             />,
@@ -320,6 +330,7 @@ describe("StudentSection", () => {
                 onExpenseCostsChange={onExpenseCostsChange}
                 studentNumber={1}
                 hidden={false}
+                stayWithinVitaScope={false}
                 onNameChange={vi.fn()}
                 t={testT}
             />,
@@ -360,6 +371,7 @@ describe("StudentSection", () => {
                 {...DEFAULT_PROPS}
                 studentNumber={1}
                 hidden={false}
+                stayWithinVitaScope={false}
                 onNameChange={vi.fn()}
                 onExpenseCostsChange={onExpenseCostsChange}
                 t={testT}
@@ -383,6 +395,7 @@ describe("StudentSection", () => {
                 expensesCap={250}
                 studentNumber={1}
                 hidden={false}
+                stayWithinVitaScope={false}
                 onNameChange={vi.fn()}
                 onExpenseCostsChange={onExpenseCostsChange}
                 t={testT}
@@ -412,6 +425,7 @@ describe("StudentSection", () => {
                 expensesCap={4_000}
                 studentNumber={1}
                 hidden={false}
+                stayWithinVitaScope={false}
                 onNameChange={vi.fn()}
                 onExpenseCostsChange={onExpenseCostsChange}
                 t={testT}
@@ -443,6 +457,190 @@ describe("StudentSection", () => {
         expect(withItemized).toBeDefined();
         expect(withItemized![0].cost).toBeLessThan(baselineNoItemized![0].cost);
         expect(withItemized![1000].cost).toBeGreaterThan(withItemized![0].cost);
+    });
+
+    it("shows Kiddie Tax fields only when subject to Kiddie Tax and hides them when stayWithinVitaScope is true", () => {
+        const pig = makePigLatinTranslator();
+        const {rerender} = render(
+            <StudentSection
+                {...DEFAULT_PROPS}
+                studentNumber={1}
+                hidden={false}
+                stayWithinVitaScope={false}
+                onNameChange={vi.fn()}
+                t={pig}
+            />,
+        );
+
+        const filingStatusSelect = screen.getByLabelText("Ilingfay atusstay");
+        const parentStatusSelect = screen.getByLabelText(
+            "Ilingfay atusstay ofyay Ormfay 8615 (Iddiekay Axtay) applicableyay arentpay",
+        );
+        const parentTiInput = screen.getByLabelText(
+            "Axabletay incomeyay ofyay Ormfay 8615 (Iddiekay Axtay) applicableyay arentpay",
+        );
+        const parentLtcgInput = screen.getByLabelText(
+            "Onglay-ermtay apitalcay ainsgay ofyay Ormfay 8615 (Iddiekay Axtay) applicableyay arentpay",
+        );
+        const directDeductionsInput = screen.getByLabelText(
+            "Irectlyday-onnectedcay itemizedyay eductionsday orfay Ormfay 8615 (Iddiekay Axtay)",
+        );
+
+        const livingParentCheckbox = screen.getByLabelText(
+            "Atyay eastlay oneyay aturalnay oryay adoptiveyay arentpay isyay ivinglay atyay endyay ofyay axtay yearyay",
+        ) as HTMLInputElement;
+
+        // Defaults to single, 19-23 enrolled, living parent checked -> subject to Kiddie Tax initially.
+        expect(parentStatusSelect.closest("div")).toBeVisible();
+        expect(parentTiInput.closest("div")).toBeVisible();
+        expect(parentLtcgInput.closest("div")).toBeVisible();
+        expect(directDeductionsInput.closest("div")).toBeVisible();
+
+        // Switching student filing status to MFJ exempts them from Kiddie Tax -> fields hide.
+        fireEvent.change(filingStatusSelect, {target: {value: "mfj"}});
+        expect(parentStatusSelect.closest("div")).not.toBeVisible();
+        expect(parentTiInput.closest("div")).not.toBeVisible();
+        expect(parentLtcgInput.closest("div")).not.toBeVisible();
+        expect(directDeductionsInput.closest("div")).not.toBeVisible();
+
+        // Switching back to single restores Kiddie Tax -> fields show.
+        fireEvent.change(filingStatusSelect, {target: {value: "single"}});
+        expect(parentStatusSelect.closest("div")).toBeVisible();
+        expect(parentTiInput.closest("div")).toBeVisible();
+        expect(parentLtcgInput.closest("div")).toBeVisible();
+        expect(directDeductionsInput.closest("div")).toBeVisible();
+
+        // Unchecking living parent turns Kiddie Tax off -> fields hide.
+        fireEvent.click(livingParentCheckbox);
+        expect(parentStatusSelect.closest("div")).not.toBeVisible();
+        expect(parentTiInput.closest("div")).not.toBeVisible();
+        expect(parentLtcgInput.closest("div")).not.toBeVisible();
+        expect(directDeductionsInput.closest("div")).not.toBeVisible();
+
+        // Re-checking living parent turns Kiddie Tax back on -> fields show.
+        fireEvent.click(livingParentCheckbox);
+        expect(parentStatusSelect.closest("div")).toBeVisible();
+        expect(parentTiInput.closest("div")).toBeVisible();
+        expect(parentLtcgInput.closest("div")).toBeVisible();
+        expect(directDeductionsInput.closest("div")).toBeVisible();
+
+        // Enabling VITA scope hides Kiddie Tax fields even when subject to Kiddie Tax.
+        rerender(
+            <StudentSection
+                {...DEFAULT_PROPS}
+                studentNumber={1}
+                hidden={false}
+                stayWithinVitaScope={true}
+                onNameChange={vi.fn()}
+                t={pig}
+            />,
+        );
+
+        expect(parentStatusSelect.closest("div")).not.toBeVisible();
+        expect(parentTiInput.closest("div")).not.toBeVisible();
+        expect(parentLtcgInput.closest("div")).not.toBeVisible();
+        expect(directDeductionsInput.closest("div")).not.toBeVisible();
+    });
+
+    it("defaults parent filing status to mfj, lists all options, and updates on change", () => {
+        const pig = makePigLatinTranslator();
+        render(
+            <StudentSection
+                {...DEFAULT_PROPS}
+                studentNumber={1}
+                hidden={false}
+                stayWithinVitaScope={false}
+                onNameChange={vi.fn()}
+                t={pig}
+            />,
+        );
+
+        const select = screen.getByLabelText(
+            "Ilingfay atusstay ofyay Ormfay 8615 (Iddiekay Axtay) applicableyay arentpay",
+        ) as HTMLSelectElement;
+        expect(select).toHaveValue("mfj");
+
+        const options = Array.from(select.options).map((opt) => ({
+            value: opt.value,
+            label: opt.textContent,
+        }));
+        expect(options).toEqual(
+            FILING_STATUS_ORDER.map((status) => ({
+                value: status,
+                label: pig(FILING_STATUS_LABEL_KEYS[status]),
+            })),
+        );
+
+        fireEvent.change(select, {target: {value: "single"}});
+        expect(select).toHaveValue("single");
+    });
+
+    it("passes Kiddie Tax parent inputs and directly-connected itemized deductions into tax calculations", () => {
+        const pig = makePigLatinTranslator();
+        const onExpenseCostsChange = vi.fn();
+
+        render(
+            <StudentSection
+                {...DEFAULT_PROPS}
+                taxYear={2026}
+                expensesCap={4_000}
+                studentNumber={1}
+                hidden={false}
+                stayWithinVitaScope={false}
+                onNameChange={vi.fn()}
+                onExpenseCostsChange={onExpenseCostsChange}
+                t={pig}
+            />,
+        );
+
+        const ageGroup = screen.getByRole("group", {
+            name: "Ageyay atyay endyay ofyay axtay yearyay",
+        });
+        fireEvent.click(within(ageGroup).getByRole("radio", {name: "0-17"}));
+        fireEvent.change(screen.getByLabelText("AGI-ay"), {target: {value: "10000"}});
+        fireEvent.change(screen.getByLabelText("Onglay-ermtay apitalcay ainsgay"), {
+            target: {value: "8000"},
+        });
+        fireEvent.change(
+            screen.getByLabelText("Iftableshay axtay-eefray olarshipsschay"),
+            {target: {value: "1000"}},
+        );
+
+        const baselineCosts = onExpenseCostsChange.mock.calls.at(-1)?.[0] as
+            | Array<{ qualifiedExpenses: number; cost: number }>
+            | undefined;
+        expect(baselineCosts).toBeDefined();
+
+        fireEvent.change(
+            screen.getByLabelText(
+                "Ilingfay atusstay ofyay Ormfay 8615 (Iddiekay Axtay) applicableyay arentpay",
+            ),
+            {target: {value: "single"}},
+        );
+        fireEvent.change(
+            screen.getByLabelText(
+                "Axabletay incomeyay ofyay Ormfay 8615 (Iddiekay Axtay) applicableyay arentpay",
+            ),
+            {target: {value: "250000"}},
+        );
+        fireEvent.change(
+            screen.getByLabelText(
+                "Onglay-ermtay apitalcay ainsgay ofyay Ormfay 8615 (Iddiekay Axtay) applicableyay arentpay",
+            ),
+            {target: {value: "50000"}},
+        );
+        fireEvent.change(
+            screen.getByLabelText(
+                "Irectlyday-onnectedcay itemizedyay eductionsday orfay Ormfay 8615 (Iddiekay Axtay)",
+            ),
+            {target: {value: "500"}},
+        );
+
+        const updatedCosts = onExpenseCostsChange.mock.calls.at(-1)?.[0] as
+            | Array<{ qualifiedExpenses: number; cost: number }>
+            | undefined;
+        expect(updatedCosts).toBeDefined();
+        expect(updatedCosts).not.toEqual(baselineCosts);
     });
 });
 
@@ -510,6 +708,23 @@ const NUMERIC_LINE_FIELDS: readonly NumericLineFieldSpec[] = [
         pigLatinLabel: "Interestyay, asualtycay osseslay, andyay otheryay itemizedyay eductionsday",
         pigLatinTooltip: "Eduleschay A inelay 10 + Eduleschay A inelay 15 + Eduleschay A inelay 16",
     },
+    {
+        lineKey: "studentParentTaxableIncome",
+        pigLatinLabel: "Axabletay incomeyay ofyay Ormfay 8615 (Iddiekay Axtay) applicableyay arentpay",
+        pigLatinTooltip: "Ormfay 8615 inelay 6",
+        required: true,
+    },
+    {
+        lineKey: "studentParentLtcg",
+        pigLatinLabel: "Onglay-ermtay apitalcay ainsgay ofyay Ormfay 8615 (Iddiekay Axtay) applicableyay arentpay",
+        pigLatinTooltip: "Ormfay 1040 inelay 7a",
+        allowNegative: true,
+    },
+    {
+        lineKey: "studentDirectlyConnectedItemizedDeductions",
+        pigLatinLabel: "Irectlyday-onnectedcay itemizedyay eductionsday orfay Ormfay 8615 (Iddiekay Axtay)",
+        pigLatinTooltip: "Eesay instructionsyay orfay Ormfay 8615. Esethay areyay otnay ommoncay.",
+    },
 ];
 
 describe("StudentSection numeric line fields", () => {
@@ -523,6 +738,7 @@ describe("StudentSection numeric line fields", () => {
                     {...DEFAULT_PROPS}
                     studentNumber={1}
                     hidden={false}
+                    stayWithinVitaScope={false}
                     onNameChange={vi.fn()}
                     t={pig}
                 />,
@@ -567,6 +783,7 @@ describe("StudentSection numeric line fields", () => {
                     {...DEFAULT_PROPS}
                     studentNumber={1}
                     hidden={false}
+                    stayWithinVitaScope={false}
                     onNameChange={vi.fn()}
                     t={testT}
                 />,
@@ -607,6 +824,7 @@ describe("StudentSection numeric line fields", () => {
                     {...DEFAULT_PROPS}
                     studentNumber={1}
                     hidden={false}
+                    stayWithinVitaScope={false}
                     onNameChange={vi.fn()}
                     t={testT}
                 />,

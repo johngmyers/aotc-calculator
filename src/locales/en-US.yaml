@@ -42,7 +42,7 @@ ageBracket19to23: "19-23"
 ageBracket24OrOlder: "24 or older"
 fullTimeStudentLabel: Enrolled as a full-time student for at least one academic period beginning in the tax year
 halfTimeStudentLabel: Enrolled as a student at least half-time for at least 5 calendar months
-hasLivingParentLabel: At least one parent is living at end of tax year
+hasLivingParentLabel: At least one natural or adoptive parent is living at end of tax year
 earnedMoreThanHalfSupportLabel: Earned income was more than half of their own support
 federalLineKindForm: Form
 federalLineKindSchedule: Schedule
@@ -66,6 +66,11 @@ resultsNetBenefit: Net benefit
 noAotcBenefitSummary: Claimant gets no benefit from AOTC, regardless of qualified education expenses.
 studentSectionTitle: "Student {number}"
 studentNameLabel: Name
+studentParentFilingStatusLabel: Filing status of Form 8615 (Kiddie Tax) applicable parent
+studentParentTaxableIncomeLabel: Taxable income of Form 8615 (Kiddie Tax) applicable parent
+studentParentLtcgLabel: Long-term capital gains of Form 8615 (Kiddie Tax) applicable parent
+studentDirectlyConnectedItemizedDeductionsLabel: Directly-connected itemized deductions for Form 8615 (Kiddie Tax)
+studentDirectlyConnectedItemizedDeductionsTooltip: See instructions for Form 8615. These are not common.
 studentMinimumTaxableScholarshipsLabel: Taxable scholarships not reported on W-2
 studentMinimumTaxableScholarshipsTooltip: Already-taxable scholarship income, excluding that reported on W-2, before shifting any tax-free scholarships
 studentMinimumEducationExpensesLabel: Qualified education expenses
