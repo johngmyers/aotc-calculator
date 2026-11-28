@@ -87,14 +87,13 @@ export function AotcResult({
             const baseCost = baseline && !("errorCode" in baseline) ? baseline.cost : 0;
             const chosenCost = chosen && !("errorCode" in chosen) ? chosen.cost : 0;
 
-            const costChartPoints: StudentCostChartPoint[] = candidates.map((studentExpenseCost) => {
+            const costChartPoints: StudentCostChartPoint[] = candidates.flatMap((studentExpenseCost) => {
                 if ("errorCode" in studentExpenseCost) {
-                    return {
-                        qualifiedExpenses: studentExpenseCost.qualifiedExpenses,
-                        cost: 0,
-                        credit: 0,
-                        outOfScopeForVITA: true,
-                    };
+                    return [];
+                }
+                if (stayWithinVitaScope && studentExpenseCost.outOfScopeForVITA &&
+                    studentExpenseCost.qualifiedExpenses !== optStudent.qualifiedExpenses) {
+                    return [];
                 }
                 const pointInput: AotcInput = {
                     ...optimalInput,
@@ -106,12 +105,12 @@ export function AotcResult({
                 const pointUsableCredit =
                     pointAotcResult.refundableCredit +
                     Math.min(usableTaxHeadroom, pointAotcResult.nonrefundableCredit);
-                return {
+                return [{
                     qualifiedExpenses: studentExpenseCost.qualifiedExpenses,
                     cost: studentExpenseCost.cost,
                     credit: pointUsableCredit,
                     outOfScopeForVITA: studentExpenseCost.outOfScopeForVITA,
-                };
+                }];
             });
 
             return {

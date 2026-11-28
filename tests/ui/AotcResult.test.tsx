@@ -166,24 +166,36 @@ describe("AotcResult", () => {
     });
 
     it("respects stayWithinVitaScope when selecting optimal expenses", () => {
-        const props = defaultProps({
-            studentNames: ["Honoria"],
-            stayWithinVitaScope: true,
-            studentExpenseCosts: [
-                [
-                    {qualifiedExpenses: 0, cost: 0, outOfScopeForVITA: false},
-                    {qualifiedExpenses: 4_000, cost: 0, outOfScopeForVITA: true},
-                ],
+        const studentExpenseCosts: readonly (readonly StudentExpenseCost[])[] = [
+            [
+                {qualifiedExpenses: 0, cost: 0, outOfScopeForVITA: false},
+                {qualifiedExpenses: 1_000, cost: 100, outOfScopeForVITA: false},
+                // Would beat $1,000 net benefit ($1,800 vs $900) if in scope, but out of scope.
+                {qualifiedExpenses: 2_000, cost: 200, outOfScopeForVITA: true},
+                // Would beat everything ($2,300 net benefit) if in scope, but out of scope.
+                {qualifiedExpenses: 4_000, cost: 200, outOfScopeForVITA: true},
             ],
-        });
+        ];
 
-        render(<AotcResult {...props} />);
+        render(
+            <AotcResult
+                {...defaultProps({
+                    stayWithinVitaScope: true,
+                    studentExpenseCosts,
+                })}
+            />,
+        );
 
         const section = screen.getByRole("region", {name: "Esultsray"});
-        expect(within(section).getByRole("listitem").textContent).toContain("$0");
-        expect(section.textContent).toContain("Usableyay AOTC-ay: $0");
-        expect(section.textContent).toContain("Otaltay incrementalyay ostcay: $0");
-        expect(section.textContent).toContain("Etnay enefitbay: $0");
+        const item = within(section).getByRole("listitem");
+        expect(item.textContent).toContain("Honoria");
+        expect(item.textContent).toContain("Ualifiedqay expensesyay $1,000");
+        expect(item.textContent).toContain("Incrementalyay ostcay $100");
+
+        const heading = within(section).getByRole("heading", {level: 3, name: "Honoria"});
+        const chartSection = heading.closest("section");
+        expect(chartSection).toBeTruthy();
+        expect(chartSection?.querySelector(".recharts-responsive-container")).toBeTruthy();
     });
 
     it("propagates updated studentNames into the rendered results", () => {
@@ -269,5 +281,74 @@ describe("AotcResult", () => {
 
         rerender(<AotcResult {...props} studentNames={["Bertie"]}/>);
         expect(setOptimalAotcInputs).toHaveBeenCalledTimes(1);
+    });
+
+    it("falls back to base expenses and keeps only the baseline point in the graph when all candidates are out of scope", () => {
+        const allOutOfScope: readonly (readonly StudentExpenseCost[])[] = [
+            [
+                {qualifiedExpenses: 0, cost: 250, outOfScopeForVITA: true},
+                {qualifiedExpenses: 4_000, cost: 100, outOfScopeForVITA: true},
+            ],
+        ];
+
+        render(
+            <AotcResult
+                {...defaultProps({
+                    stayWithinVitaScope: true,
+                    studentExpenseCosts: allOutOfScope,
+                })}
+            />,
+        );
+
+        const section = screen.getByRole("region", {name: "Esultsray"});
+        const item = within(section).getByRole("listitem");
+        expect(item.textContent).toContain("Honoria");
+        expect(item.textContent).toContain("Ualifiedqay expensesyay $0");
+        expect(item.textContent).toContain("Incrementalyay ostcay $0");
+        expect(section.textContent).toContain("Usableyay AOTC-ay: $0");
+        expect(section.textContent).toContain("Otaltay incrementalyay ostcay: $0");
+        expect(section.textContent).toContain("Etnay enefitbay: $0");
+
+        const heading = within(section).getByRole("heading", {level: 3, name: "Honoria"});
+        const chartSection = heading.closest("section");
+        expect(chartSection).toBeTruthy();
+        expect(chartSection?.querySelector(".recharts-responsive-container")).toBeTruthy();
+    });
+
+    it("re-emits optimal AOTC inputs when claimantAgi changes optimal selection", () => {
+        const setOptimalAotcInputs = vi.fn<(nextInputs: AotcInput) => void>();
+        const props = defaultProps({
+            claimantAgi: 80_000,
+            setOptimalAotcInputs,
+        });
+
+        const {rerender} = render(<AotcResult {...props} />);
+        expect(setOptimalAotcInputs).toHaveBeenCalledTimes(1);
+        expect(setOptimalAotcInputs).toHaveBeenLastCalledWith({
+            agi: 80_000,
+            refundableIneligible: false,
+            students: [{qualifiedExpenses: 2_000}],
+        });
+
+        rerender(<AotcResult {...props} claimantAgi={500_000}/>);
+        expect(setOptimalAotcInputs).toHaveBeenCalledTimes(2);
+        expect(setOptimalAotcInputs).toHaveBeenLastCalledWith({
+            agi: 500_000,
+            refundableIneligible: false,
+            students: [{qualifiedExpenses: 0}],
+        });
+    });
+
+    it("omits unusable nonrefundable credit line when unusableNonrefundableCredit is zero", () => {
+        const props = defaultProps({
+            claimantRefundableIneligible: false,
+            claimantTaxBeforeNonrefundableCredits: 10_000,
+            claimantNonrefundableCredits: 500,
+        });
+
+        render(<AotcResult {...props} />);
+
+        const section = screen.getByRole("region", {name: "Esultsray"});
+        expect(section.textContent).not.toContain("Unusableyay onrefundablenay editscray");
     });
 });
