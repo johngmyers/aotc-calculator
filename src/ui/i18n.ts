@@ -8,6 +8,8 @@ export interface Translator {
     (key: MessageKey, vars?: TranslationVars): string;
 
     try(key: string, vars?: TranslationVars): string | undefined;
+
+    getLocale(): string;
 }
 
 const MESSAGE_KEYS = Object.keys(rawEnUS) as MessageKey[];
@@ -45,6 +47,7 @@ function interpolate(template: string, vars?: TranslationVars): string {
 
 export function createTranslator(
     bundle: MessageBundle = EN_US_BUNDLE,
+    locale: string,
 ): Translator {
     const rawRecord = bundle as Record<string, unknown>;
 
@@ -61,9 +64,13 @@ export function createTranslator(
         return interpolate(entry, vars);
     };
 
+    t.getLocale = function getLocale(): string {
+        return locale;
+    };
+
     return t;
 }
 
 export function getTranslator(locale = "en-US"): Translator {
-    return createTranslator(BUNDLES[locale] ?? EN_US_BUNDLE);
+    return createTranslator(BUNDLES[locale] ?? EN_US_BUNDLE, locale);
 }

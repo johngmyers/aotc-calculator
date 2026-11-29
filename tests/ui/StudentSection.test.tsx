@@ -126,6 +126,58 @@ describe("StudentSection", () => {
         expect(select).toHaveValue("hoh");
     });
 
+    it("defaults state of residence to CA when available for taxYear, allows changing, and keeps prior selection across year changes", () => {
+        const pig = makePigLatinTranslator();
+        const {rerender} = render(
+            <StudentSection
+                {...DEFAULT_PROPS}
+                taxYear={2026}
+                studentNumber={1}
+                hidden={false}
+                stayWithinVitaScope={false}
+                onNameChange={vi.fn()}
+                t={pig}
+            />,
+        );
+
+        const select = screen.getByLabelText(pig("stateOfResidenceLabel")) as HTMLSelectElement;
+        expect(select).toHaveValue("CA");
+        expect(select).not.toHaveAttribute("aria-invalid", "true");
+
+        const optionLabels = Array.from(select.options)
+            .filter((opt) => !opt.hidden)
+            .map((opt) => opt.textContent ?? "");
+        const expectedSorted = [...optionLabels].sort((a, b) =>
+            a.localeCompare(b, pig.getLocale()),
+        );
+        expect(optionLabels).toEqual(expectedSorted);
+
+        fireEvent.change(select, {target: {value: "TX"}});
+        expect(select).toHaveValue("TX");
+        expect(select).not.toHaveAttribute("aria-invalid", "true");
+
+        fireEvent.change(select, {target: {value: "CA"}});
+        expect(select).toHaveValue("CA");
+
+        rerender(
+            <StudentSection
+                {...DEFAULT_PROPS}
+                taxYear={2027}
+                studentNumber={1}
+                hidden={false}
+                stayWithinVitaScope={false}
+                onNameChange={vi.fn()}
+                t={pig}
+            />,
+        );
+
+        expect(select).toHaveValue("CA");
+        expect(select).toHaveAttribute("aria-invalid", "true");
+        const hiddenCaOption = select.querySelector('option[value="CA"]');
+        expect(hiddenCaOption).toHaveAttribute("disabled");
+        expect(hiddenCaOption).toHaveAttribute("hidden");
+    });
+
     it("increases AGI when shifting optional scholarships so incremental cost does not turn negative", () => {
         const onExpenseCostsChange = vi.fn();
 

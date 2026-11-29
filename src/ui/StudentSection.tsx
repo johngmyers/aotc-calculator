@@ -9,6 +9,8 @@ import {calculateTaxes, GrossIncome} from "../calc/calculateTaxes.js";
 import {areStudentExpenseCostsEqual, StudentExpenseCost} from "../calc/optimizeAotc.js";
 import {getFederalLineRevision} from "../rules/federalLines.js";
 import {SubjectToKiddieTax} from "./SubjectToKiddieTax.js";
+import {State} from "../rules/state.js";
+import {getDefaultState, StateSelector} from "./StateSelector.js";
 
 export interface StudentSectionProps {
     studentNumber: number
@@ -128,6 +130,8 @@ export function StudentSection({
     const [salt, setSalt] = useState<number | undefined>(undefined);
     const otherItemizedExpensesId = useId();
     const [otherItemizedExpenses, setOtherItemizedExpenses] = useState<number | undefined>(undefined);
+    const stateOfResidenceId = useId();
+    const [stateOfResidence, setStateOfResidence] = useState<State>(getDefaultState(taxYear));
 
     useEffect(() => {
         onNameChange(getEffectiveStudentName(rawName, studentNumber, t));
@@ -277,6 +281,7 @@ export function StudentSection({
                     id={parentTaxableIncomeId}
                     value={parentTaxableIncome}
                     onValueChange={setParentTaxableIncome}
+                    t={t}
                     validator={valueRequired}
                 />
                 {" "}
@@ -293,6 +298,7 @@ export function StudentSection({
                     value={parentLtcg}
                     allowNegative={true}
                     onValueChange={setParentLtcg}
+                    t={t}
                 />
                 {" "}
                 <HelpTooltip
@@ -308,6 +314,7 @@ export function StudentSection({
                     id={directlyConnectedItemizedDeductionsId}
                     value={directlyConnectedItemizedDeductions}
                     onValueChange={setDirectlyConnectedItemizedDeductions}
+                    t={t}
                 />
                 {" "}
                 <HelpTooltip
@@ -323,6 +330,7 @@ export function StudentSection({
                     id={agiId}
                     value={agi}
                     onValueChange={setAgi}
+                    t={t}
                     validator={valueRequired}
                 />
                 {" "}
@@ -338,6 +346,7 @@ export function StudentSection({
                     id={earnedIncomeId}
                     value={earnedIncome}
                     onValueChange={setEarnedIncome}
+                    t={t}
                 />
                 {" "}
                 <HelpTooltip
@@ -353,6 +362,7 @@ export function StudentSection({
                     value={ltcg}
                     allowNegative={true}
                     onValueChange={setLtcg}
+                    t={t}
                 />
                 {" "}
                 <HelpTooltip
@@ -367,6 +377,7 @@ export function StudentSection({
                     id={minTaxableScholarshipsId}
                     value={minTaxableScholarships}
                     onValueChange={setMinTaxableScholarships}
+                    t={t}
                 />
                 {" "}
                 <HelpTooltip t={t} textKey="studentMinimumTaxableScholarshipsTooltip"/>
@@ -378,6 +389,7 @@ export function StudentSection({
                     id={minEducationExpensesId}
                     value={minEducationExpenses}
                     onValueChange={setMinEducationExpenses}
+                    t={t}
                 />
                 {" "}
                 <HelpTooltip t={t} textKey="studentMinimumEducationExpensesTooltip"/>
@@ -389,6 +401,7 @@ export function StudentSection({
                     id={maxAdditionalScholarshipsId}
                     value={maxAdditionalScholarships}
                     onValueChange={setMaxAdditionalScholarships}
+                    t={t}
                 />
                 {" "}
                 <HelpTooltip t={t} textKey="studentOptionalTaxableScholarshipsTooltip"/>
@@ -400,6 +413,7 @@ export function StudentSection({
                     id={cashGiftsToPublicCharitiesId}
                     value={cashGiftsToPublicCharities}
                     onValueChange={setCashGiftsToPublicCharities}
+                    t={t}
                 />
             </div>,
             <div key="other-charitable-contributions">
@@ -409,6 +423,7 @@ export function StudentSection({
                     id={otherCharitableContributionsId}
                     value={otherCharitableContributions}
                     onValueChange={setOtherCharitableContributions}
+                    t={t}
                 />
             </div>,
             <div key="medical-expenses">
@@ -418,6 +433,7 @@ export function StudentSection({
                     id={medicalExpensesId}
                     value={medicalExpenses}
                     onValueChange={setMedicalExpenses}
+                    t={t}
                 />
                 {" "}
                 <HelpTooltip
@@ -432,6 +448,7 @@ export function StudentSection({
                     id={saltId}
                     value={salt}
                     onValueChange={setSalt}
+                    t={t}
                 />
                 {" "}
                 <HelpTooltip
@@ -446,11 +463,23 @@ export function StudentSection({
                     id={otherItemizedExpensesId}
                     value={otherItemizedExpenses}
                     onValueChange={setOtherItemizedExpenses}
+                    t={t}
                 />
                 {" "}
                 <HelpTooltip
                     t={t}
                     lineRefs={federalLineRevision.otherItemizedExpenses}
+                />
+            </div>,
+            <div key="stateOfResidence">
+                <label htmlFor={stateOfResidenceId}>{t("stateOfResidenceLabel")}</label>
+                {" "}
+                <StateSelector
+                    id={stateOfResidenceId}
+                    taxYear={taxYear}
+                    value={stateOfResidence}
+                    onValueChange={setStateOfResidence}
+                    t={t}
                 />
             </div>,
         ],

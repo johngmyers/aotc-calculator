@@ -85,3 +85,14 @@ otherItemizedExpensesLabel: Interest, casualty losses, and other itemized deduct
 chartCostLabel: "Student's tax"
 chartCreditLabel: AOTC
 chartXAxisLabel: "Student's qualified expenses"
+stateOfResidenceLabel: State of residence
+stateNameAK: Alaska
+stateNameCA: California
+stateNameFL: Florida
+stateNameNH: New Hampshire
+stateNameNV: Nevada
+stateNameSD: South Dakota
+stateNameTN: Tennessee
+stateNameTX: Texas
+stateNameWA: Washington
+stateNameWY: Wyoming

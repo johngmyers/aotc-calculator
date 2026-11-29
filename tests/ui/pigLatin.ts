@@ -68,5 +68,5 @@ export function makePigLatinTranslator(
     source: MessageBundle = EN_US_BUNDLE,
     options?: { preserveHtmlTags?: boolean },
 ): Translator {
-    return createTranslator(createPigLatinBundle(source, options));
+    return createTranslator(createPigLatinBundle(source, options), "en-US");
 }

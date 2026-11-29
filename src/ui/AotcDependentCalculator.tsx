@@ -217,6 +217,7 @@ export function AotcDependentCalculator({
                         id={claimantAgiId}
                         value={claimantAgi}
                         onValueChange={setClaimantAgi}
+                        t={t}
                         validator={valueRequired}
                     />
                     {" "}
@@ -234,6 +235,7 @@ export function AotcDependentCalculator({
                         id={claimantTaxBeforeNonrefundableCreditsId}
                         value={claimantTaxBeforeNonrefundableCredits}
                         onValueChange={setClaimantTaxBeforeNonrefundableCredits}
+                        t={t}
                         validator={valueRequired}
                     />
                     {" "}
@@ -249,6 +251,7 @@ export function AotcDependentCalculator({
                         id={claimantNonrefundableCreditsId}
                         value={claimantNonrefundableCredits}
                         onValueChange={setClaimantNonrefundableCredits}
+                        t={t}
                     />
                     {" "}
                     <HelpTooltip

@@ -1,6 +1,6 @@
 import {useId, useState} from "react";
 import {type NumberFormatValues, NumericFormat} from "react-number-format";
-import {getTranslator, type MessageKey, type TranslationVars, type Translator,} from "./i18n.js";
+import {type MessageKey, type TranslationVars, type Translator,} from "./i18n.js";
 
 export type IntegerValidator = (
     value: number | undefined,
@@ -15,7 +15,7 @@ export interface IntegerInputProps {
     allowNegative?: boolean
     value?: number;
     onValueChange?: (value: number | undefined) => void;
-    t?: Translator;
+    t: Translator;
     validator?: IntegerValidator;
     vars?: TranslationVars;
     hidden?: boolean;
@@ -32,7 +32,7 @@ export function IntegerInput({
                                  allowNegative,
                                  value,
                                  onValueChange,
-                                 t = getTranslator(),
+                                 t,
                                  validator,
                                  vars,
                                  hidden,
