@@ -7,9 +7,10 @@ import {SubjectToKiddieTax} from "./SubjectToKiddieTax.js";
 import {getFederalLineRevision} from "../rules/federalLines.js";
 import {IntegerInput, valueRequired} from "./IntegerInput.js";
 import {AotcInput, calculateAotc} from "../calc/calculateAotc.js";
-import {StudentSection} from "./StudentSection.js";
+import {StudentSection, type StudentSectionErrorResult} from "./StudentSection.js";
 import {StudentExpenseCost} from "../calc/optimizeAotc.js";
 import {AotcResult} from "./AotcResult.js";
+import {ErrorResult} from "./ErrorResult.js";
 
 export const FILING_STATUS_ORDER: FilingStatus[] = ["single", "hoh", "mfj", "mfs", "qss"];
 
@@ -70,8 +71,6 @@ export function AotcDependentCalculator({
         students: [],
     })
 
-    const resultsNoClaimantBenefitHeadingId = useId();
-
     const [studentNames, setStudentNames] = useState<string[]>(() =>
         Array.from({length: MAX_STUDENTS}, () => ""),
     );
@@ -101,6 +100,25 @@ export function AotcDependentCalculator({
             outOfScopeForVITA: false,
         }]),
     );
+    const [studentErrorResults, setStudentErrorResults] = useState<
+        Array<StudentSectionErrorResult | undefined>
+    >(() => Array.from({length: MAX_STUDENTS}, () => undefined));
+    type ErrorResultChangeHandler = (next: StudentSectionErrorResult | undefined) => void;
+    const errorResultChangeHandlersRef = useRef<Map<number, ErrorResultChangeHandler>>(new Map());
+    const getStudentErrorResultChangeHandler = useCallback((index: number) => {
+        let handler = errorResultChangeHandlersRef.current.get(index);
+        if (!handler) {
+            handler = (next: StudentSectionErrorResult | undefined) => {
+                setStudentErrorResults((previous) => {
+                    const updated = [...previous];
+                    updated[index] = next;
+                    return updated;
+                });
+            };
+            errorResultChangeHandlersRef.current.set(index, handler);
+        }
+        return handler;
+    }, []);
     const setStudentExpenseCostsAt = useCallback(
         (index: number) => (nextExpenseCosts: StudentExpenseCost[]) => {
             setStudentExpenseCosts((prev) => {
@@ -283,21 +301,11 @@ export function AotcDependentCalculator({
             ) {
                 ignoreRest = true;
                 sections.push(
-                    <hr key="hr-results-no-claimant-benefit"/>,
-                    <section
+                    <ErrorResult
                         key="results-no-claimant-benefit"
-                        aria-labelledby={resultsNoClaimantBenefitHeadingId}
-                    >
-                        <h2
-                            key="results-no-claimant-benefit-header"
-                            id={resultsNoClaimantBenefitHeadingId}
-                        >
-                            <center>{t("resultsSectionTitle")}</center>
-                        </h2>
-                        <div key="results-no-claimant-benefit-summary" role="status">
-                            {t("noAotcBenefitSummary")}
-                        </div>
-                    </section>,
+                        messageKey="noAotcBenefitSummary"
+                        t={t}
+                    />,
                 );
             }
         }
@@ -320,9 +328,23 @@ export function AotcDependentCalculator({
                     expensesCap={claimantTaxRules.aotc?.secondTierCap ?? 1}
                     onNameChange={getStudentNameChangeHandler(index)}
                     onExpenseCostsChange={setStudentExpenseCostsAt(index)}
+                    onErrorResultChange={getStudentErrorResultChangeHandler(index)}
                     t={t}
                 />,
             );
+
+            const studentErrorResult = studentErrorResults[index];
+            if (!ignoreRest && studentErrorResult) {
+                sections.push(
+                    <ErrorResult
+                        key="results-student-error"
+                        messageKey={studentErrorResult.messageKey}
+                        vars={studentErrorResult.vars}
+                        t={t}
+                    />,
+                );
+                ignoreRest = true;
+            }
         });
 
         if (studentExpenseCosts.some((costs) => costs.length === 0)) {

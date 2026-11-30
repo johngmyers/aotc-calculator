@@ -18,7 +18,7 @@ const EN_US_MESSAGES = {
         "Earned income was more than half of their own support",
 } as const;
 
-const t = createTranslator(EN_US_MESSAGES);
+const t = createTranslator(EN_US_MESSAGES, "en-US");
 
 afterEach(() => {
     cleanup();

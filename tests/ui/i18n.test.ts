@@ -18,7 +18,7 @@ describe("i18n translator & test-side Pig Latin pseudo-localization", () => {
 
     it("translates helpTooltipDefaultTriggerLabel to 'More information' in en-US and transforms it in Pig Latin", () => {
         const en = getTranslator("en-US");
-        const pig = createTranslator(createPigLatinBundle(EN_US_BUNDLE));
+        const pig = createTranslator(createPigLatinBundle(EN_US_BUNDLE), "en-US");
         const key = "helpTooltipDefaultTriggerLabel" as MessageKey;
 
         expect(en(key)).toBe("More information");
@@ -38,7 +38,7 @@ describe("i18n translator & test-side Pig Latin pseudo-localization", () => {
 
     it("works with createTranslator(pigLatinBundle) for both t() and t.try()", () => {
         const en = getTranslator("en-US");
-        const pig = createTranslator(createPigLatinBundle(EN_US_BUNDLE));
+        const pig = createTranslator(createPigLatinBundle(EN_US_BUNDLE), "en-US");
 
         for (const rawKey of Object.keys(EN_US_BUNDLE)) {
             const key = rawKey as MessageKey;

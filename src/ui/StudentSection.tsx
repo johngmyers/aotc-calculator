@@ -1,5 +1,5 @@
 import {ReactNode, useEffect, useId, useRef, useState} from "react";
-import {Translator} from "./i18n.js";
+import {MessageKey, TranslationVars, Translator} from "./i18n.js";
 import {wrapNodes} from "./wrapNodes.js";
 import {FederalRules, FederalTaxYear, FilingStatus} from "../rules/federal.js";
 import {FILING_STATUS_LABEL_KEYS, FILING_STATUS_ORDER} from "./AotcDependentCalculator.js";
@@ -9,7 +9,7 @@ import {calculateTaxes, GrossIncome} from "../calc/calculateTaxes.js";
 import {areStudentExpenseCostsEqual, StudentExpenseCost} from "../calc/optimizeAotc.js";
 import {getFederalLineRevision} from "../rules/federalLines.js";
 import {SubjectToKiddieTax} from "./SubjectToKiddieTax.js";
-import {State} from "../rules/state.js";
+import {State, StateRules} from "../rules/state.js";
 import {getDefaultState, StateSelector} from "./StateSelector.js";
 
 export interface StudentSectionProps {
@@ -20,7 +20,13 @@ export interface StudentSectionProps {
     expensesCap: number
     onNameChange: (name: string) => void
     onExpenseCostsChange: (expenseCosts: StudentExpenseCost[]) => void
+    onErrorResultChange: (errorResult: StudentSectionErrorResult | undefined) => void
     t: Translator
+}
+
+export interface StudentSectionErrorResult {
+    messageKey: MessageKey
+    vars: TranslationVars
 }
 
 function getEffectiveStudentName(
@@ -89,6 +95,7 @@ export function StudentSection({
                                    expensesCap,
                                    onNameChange,
                                    onExpenseCostsChange,
+                                   onErrorResultChange,
                                    t,
                                }: StudentSectionProps) {
     const federalLineRevision = getFederalLineRevision(taxYear)
@@ -132,10 +139,21 @@ export function StudentSection({
     const [otherItemizedExpenses, setOtherItemizedExpenses] = useState<number | undefined>(undefined);
     const stateOfResidenceId = useId();
     const [stateOfResidence, setStateOfResidence] = useState<State>(getDefaultState(taxYear));
+    const lastEmittedErrorResultRef = useRef<StudentSectionErrorResult | undefined>(undefined);
 
     useEffect(() => {
         onNameChange(getEffectiveStudentName(rawName, studentNumber, t));
     }, [onNameChange, rawName, studentNumber, t]);
+
+    useEffect(() => {
+        const nextErrorResult: StudentSectionErrorResult | undefined = StateRules[taxYear]?.[stateOfResidence]
+            ? undefined
+            : {messageKey: "studentTaxRulesUnavailable", vars: {}};
+        if (lastEmittedErrorResultRef.current?.messageKey !== nextErrorResult?.messageKey) {
+            lastEmittedErrorResultRef.current = nextErrorResult;
+            onErrorResultChange(nextErrorResult);
+        }
+    }, [onErrorResultChange, stateOfResidence, taxYear]);
 
     const lastEmittedCostsRef = useRef<StudentExpenseCost[]>([]);
 

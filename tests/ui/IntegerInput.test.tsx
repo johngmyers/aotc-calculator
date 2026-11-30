@@ -20,7 +20,7 @@ describe("IntegerInput validation", () => {
         function Harness() {
             const [val, setVal] = useState<number | undefined>(undefined);
             const [allowNeg, setAllowNeg] = useState(false);
-            const t = createTranslator(TEST_BUNDLE);
+            const t = createTranslator(TEST_BUNDLE, "en-US");
             return (
                 <>
                     <button type="button" onClick={() => setAllowNeg(true)}>
@@ -49,7 +49,7 @@ describe("IntegerInput validation", () => {
     });
 
     it("does not validate or show error before first blur", () => {
-        const t = createTranslator(TEST_BUNDLE);
+        const t = createTranslator(TEST_BUNDLE, "en-US");
         render(
             <IntegerInput
                 aria-label="Claimant AGI"
@@ -67,7 +67,7 @@ describe("IntegerInput validation", () => {
     it("shows required message and error styling on blur when empty, then clears on valid entry", () => {
         function Harness() {
             const [val, setVal] = useState<number | undefined>(undefined);
-            const t = createTranslator(TEST_BUNDLE);
+            const t = createTranslator(TEST_BUNDLE, "en-US");
             return (
                 <IntegerInput
                     aria-label="Claimant AGI"
@@ -123,7 +123,7 @@ describe("IntegerInput validation", () => {
         function Harness() {
             const [agi, setAgi] = useState<number | undefined>(5000);
             const [expenses, setExpenses] = useState<number | undefined>(8000);
-            const t = createTranslator(TEST_BUNDLE);
+            const t = createTranslator(TEST_BUNDLE, "en-US");
             const cannotExceedAgi: IntegerValidator = (val) =>
                 val !== undefined && agi !== undefined && val > agi
                     ? "cannotBeGreaterThanAgi"

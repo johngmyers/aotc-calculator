@@ -12,6 +12,7 @@ const DEFAULT_PROPS = {
     taxYear: 2026 as const,
     expensesCap: 4_000,
     onExpenseCostsChange: vi.fn(),
+    onErrorResultChange: vi.fn(),
 };
 
 afterEach(() => {
@@ -693,6 +694,44 @@ describe("StudentSection", () => {
             | undefined;
         expect(updatedCosts).toBeDefined();
         expect(updatedCosts).not.toEqual(baselineCosts);
+    });
+
+    it("reports an error result when the selected state has no rules for the tax year", () => {
+        const pig = makePigLatinTranslator();
+        const onErrorResultChange = vi.fn();
+        const props = {
+            ...DEFAULT_PROPS,
+            studentNumber: 1,
+            hidden: false,
+            stayWithinVitaScope: false,
+            onNameChange: vi.fn(),
+            onErrorResultChange,
+            t: pig,
+        };
+
+        const {rerender} = render(<StudentSection {...props}/>);
+        rerender(<StudentSection {...props} taxYear={2027}/>);
+
+        expect(onErrorResultChange).toHaveBeenLastCalledWith({
+            messageKey: "studentTaxRulesUnavailable",
+            vars: {},
+        });
+        expect(onErrorResultChange).toHaveBeenCalledTimes(1);
+
+        const replacementCallback = vi.fn();
+        rerender(
+            <StudentSection
+                {...props}
+                taxYear={2027}
+                onErrorResultChange={replacementCallback}
+            />,
+        );
+        expect(replacementCallback).not.toHaveBeenCalled();
+        expect(onErrorResultChange).toHaveBeenCalledTimes(1);
+
+        rerender(<StudentSection {...props} taxYear={2026}/>);
+        expect(onErrorResultChange).toHaveBeenLastCalledWith(undefined);
+        expect(onErrorResultChange).toHaveBeenCalledTimes(2);
     });
 });
 

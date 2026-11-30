@@ -100,7 +100,7 @@ describe("AotcDependentCalculator", () => {
             scopeExclusionsBlurb:
                 "<p>Excluded for <b>student</b> return:</p><ul><li>First exclusion</li><li>Second exclusion</li></ul>",
         };
-        const translator = createTranslator(customBundle);
+        const translator = createTranslator(customBundle, "en-US");
 
         render(<AotcDependentCalculator t={translator}/>);
 
@@ -923,5 +923,23 @@ describe("Student section", () => {
                 .getByRole("heading", {name: expectedTitle, hidden: true})
                 .closest("section"),
         ).toHaveAttribute("hidden");
+    });
+
+    it("shows an error result when the student's state has no rules for the selected tax year", () => {
+        render(<AotcDependentCalculator t={pig} now={new Date(2026, 11, 1)}/>);
+
+        fireEvent.change(screen.getByLabelText("Axtay yearyay"), {target: {value: "2027"}});
+
+        expect(screen.getByRole("status")).toHaveTextContent(
+            "Axtay ulesray areyay unavailableyay orfay ethay udentstay'say atestay andyay axtay yearyay.",
+        );
+
+        fireEvent.change(screen.getByLabelText("Atestay ofyay esidenceray"), {target: {value: "FL"}});
+
+        expect(
+            screen.queryByText(
+                "Axtay ulesray areyay unavailableyay orfay ethay udentstay'say atestay andyay axtay yearyay.",
+            ),
+        ).toBeNull();
     });
 });
