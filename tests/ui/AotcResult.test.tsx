@@ -351,4 +351,23 @@ describe("AotcResult", () => {
         const section = screen.getByRole("region", {name: "Esultsray"});
         expect(section.textContent).not.toContain("Unusableyay onrefundablenay editscray");
     });
+
+    it("shows localized federal and state breakdowns for nonzero incremental state costs", () => {
+        render(
+            <AotcResult
+                {...defaultProps({
+                    studentExpenseCosts: [[
+                        {qualifiedExpenses: 0, federalCost: 100, stateCost: 50, outOfScopeForVITA: false},
+                        {qualifiedExpenses: 2_000, federalCost: 200, stateCost: 75, outOfScopeForVITA: false},
+                        {qualifiedExpenses: 4_000, federalCost: 500, stateCost: 300, outOfScopeForVITA: false},
+                    ]],
+                })}
+            />,
+        );
+
+        const section = screen.getByRole("region", {name: "Esultsray"});
+        const item = within(section).getByRole("listitem");
+        expect(item.textContent).toContain("Incrementalyay ostcay $125 ($100 ederalfay, $25 atestay)");
+        expect(section.textContent).toContain("Otaltay incrementalyay ostcay: $125 ($100 ederalfay, $25 atestay)");
+    });
 });

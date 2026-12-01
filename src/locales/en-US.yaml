@@ -62,6 +62,7 @@ resultsIncrementalCost: Incremental cost
 resultsUsableAotc: Usable AOTC
 resultsUnusableCredits: Unusable nonrefundable credits
 resultsTotalIncrementalCost: Total incremental cost
+resultsIncrementalCostBreakdown: "({federalCost} federal, {stateCost} state)"
 resultsNetBenefit: Net benefit
 noAotcBenefitSummary: Claimant gets no benefit from AOTC, regardless of qualified education expenses.
 studentSectionTitle: "Student {number}"
@@ -83,7 +84,9 @@ otherCharitableContributionsLabel: Other charitable contributions
 medicalExpensesLabel: Medical and dental expenses
 saltLabel: State and local taxes
 otherItemizedExpensesLabel: Interest, casualty losses, and other itemized deductions
-chartCostLabel: "Student's tax"
+chartCostLabel: Total cost
+chartFederalCostLabel: Federal-only cost
+chartStateCostLabel: State cost
 chartCreditLabel: AOTC
 chartXAxisLabel: "Student's qualified expenses"
 stateOfResidenceLabel: State of residence

@@ -5,6 +5,8 @@ import {Translator} from "./i18n.js";
 export type StudentCostChartPoint = {
     qualifiedExpenses: number;
     cost: number;
+    federalCost: number;
+    stateCost: number;
     credit: number;
     outOfScopeForVITA: boolean;
 };
@@ -16,6 +18,7 @@ export type StudentCostChartProps = {
 };
 
 const COST_COLOR = "#2563eb";
+const FEDERAL_COST_COLOR = "#b45309";
 const CREDIT_COLOR = "#0d9488";
 
 const formatCurrency = (value: number): string =>
@@ -129,13 +132,18 @@ export const StudentCostChart = memo(function StudentCostChart({
     const deferredPoints = useDeferredValue(points);
     const isStale = deferredPoints !== points;
     const costLabel = t("chartCostLabel");
+    const federalCostLabel = t("chartFederalCostLabel");
+    const stateCostLabel = t("chartStateCostLabel");
     const creditLabel = t("chartCreditLabel");
     const xAxisLabel = t("chartXAxisLabel");
+    const hasStateCosts = deferredPoints.some((point) => point.stateCost !== 0);
 
     const {chartData, costDomain, creditDomain, costTicks, creditTicks} = useMemo(() => {
         const mapped = deferredPoints.map((pt) => ({
             qualifiedExpenses: pt.qualifiedExpenses,
             cost: pt.cost,
+            federalCost: pt.federalCost,
+            stateCost: pt.stateCost,
             credit: pt.credit,
             outOfScopeForVITA: pt.outOfScopeForVITA,
         }));
@@ -204,11 +212,37 @@ export const StudentCostChart = memo(function StudentCostChart({
                         }}
                     />
                     <Tooltip
-                        formatter={(value, name) => [
-                            typeof value === "number" ? formatCurrency(value) : String(value ?? ""),
-                            String(name ?? ""),
-                        ]}
-                        labelFormatter={(label) => `${xAxisLabel}: ${formatCurrency(Number(label))}`}
+                        content={({active, payload, label}) => {
+                            if (!active || !payload?.length) {
+                                return null;
+                            }
+                            const point = payload[0].payload as StudentCostChartPoint;
+                            return (
+                                <div className="recharts-default-tooltip">
+                                    <p className="recharts-tooltip-label">
+                                        {xAxisLabel}: {formatCurrency(Number(label))}
+                                    </p>
+                                    <ul className="recharts-tooltip-item-list">
+                                        <li className="recharts-tooltip-item">
+                                            <span>{costLabel}</span>: {formatCurrency(point.cost)}
+                                        </li>
+                                        {hasStateCosts && (
+                                            <>
+                                                <li className="recharts-tooltip-item">
+                                                    <span>{federalCostLabel}</span>: {formatCurrency(point.federalCost)}
+                                                </li>
+                                                <li className="recharts-tooltip-item">
+                                                    <span>{stateCostLabel}</span>: {formatCurrency(point.stateCost)}
+                                                </li>
+                                            </>
+                                        )}
+                                        <li className="recharts-tooltip-item">
+                                            <span>{creditLabel}</span>: {formatCurrency(point.credit)}
+                                        </li>
+                                    </ul>
+                                </div>
+                            );
+                        }}
                     />
                     <Legend position="top" height={28} itemSorter={null}/>
                     <Line
@@ -221,6 +255,19 @@ export const StudentCostChart = memo(function StudentCostChart({
                         dot={false}
                         isAnimationActive={false}
                     />
+                    {hasStateCosts && (
+                        <Line
+                            yAxisId="cost"
+                            type="monotone"
+                            dataKey="federalCost"
+                            name={federalCostLabel}
+                            stroke={FEDERAL_COST_COLOR}
+                            strokeWidth={2}
+                            strokeDasharray="12 6"
+                            dot={false}
+                            isAnimationActive={false}
+                        />
+                    )}
                     <Line
                         yAxisId="credit"
                         type="monotone"
@@ -228,7 +275,8 @@ export const StudentCostChart = memo(function StudentCostChart({
                         name={creditLabel}
                         stroke={CREDIT_COLOR}
                         strokeWidth={2}
-                        strokeDasharray="5 3"
+                        strokeDasharray="2 6"
+                        strokeLinecap="round"
                         dot={false}
                         isAnimationActive={false}
                     />

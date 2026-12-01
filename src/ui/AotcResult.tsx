@@ -24,6 +24,13 @@ type StudentBreakdownProps = {
     t: Translator;
 };
 
+function incrementalCostBreakdown(t: Translator, federalCost: number, stateCost: number): string {
+    return stateCost === 0 ? "" : ` ${t("resultsIncrementalCostBreakdown", {
+        federalCost: formatWholeDollars(federalCost),
+        stateCost: formatWholeDollars(stateCost),
+    })}`;
+}
+
 function StudentBreakdownSection({studentName, costChartPoints, t}: StudentBreakdownProps) {
     const subsectionId = useId();
     return (
@@ -84,12 +91,13 @@ export function AotcResult({
                 (c) => c.qualifiedExpenses === optStudent.qualifiedExpenses,
             );
 
-            const baseCost = baseline && !("errorCode" in baseline)
-                ? baseline.federalCost + baseline.stateCost
-                : 0;
-            const chosenCost = chosen && !("errorCode" in chosen)
-                ? chosen.federalCost + chosen.stateCost
-                : 0;
+            const baseFederalCost = baseline && !("errorCode" in baseline) ? baseline.federalCost : 0;
+            const baseStateCost = baseline && !("errorCode" in baseline) ? baseline.stateCost : 0;
+            const chosenFederalCost = chosen && !("errorCode" in chosen) ? chosen.federalCost : 0;
+            const chosenStateCost = chosen && !("errorCode" in chosen) ? chosen.stateCost : 0;
+            const chosenCost = chosenFederalCost + chosenStateCost;
+            const federalIncrementalCost = chosenFederalCost - baseFederalCost;
+            const stateIncrementalCost = chosenStateCost - baseStateCost;
 
             const costChartPoints: StudentCostChartPoint[] = candidates.flatMap((studentExpenseCost) => {
                 if ("errorCode" in studentExpenseCost) {
@@ -112,6 +120,8 @@ export function AotcResult({
                 return [{
                     qualifiedExpenses: studentExpenseCost.qualifiedExpenses,
                     cost: studentExpenseCost.federalCost + studentExpenseCost.stateCost,
+                    federalCost: studentExpenseCost.federalCost,
+                    stateCost: studentExpenseCost.stateCost,
                     credit: pointUsableCredit,
                     outOfScopeForVITA: studentExpenseCost.outOfScopeForVITA,
                 }];
@@ -121,12 +131,16 @@ export function AotcResult({
                 studentName: studentNames[i],
                 qualifiedExpenses: optStudent.qualifiedExpenses,
                 cost: chosenCost,
-                incrementalCost: chosenCost - baseCost,
+                incrementalCost: federalIncrementalCost + stateIncrementalCost,
+                federalIncrementalCost,
+                stateIncrementalCost,
                 costChartPoints,
             };
         });
 
         const totalIncrementalCost = perStudent.reduce((sum, s) => sum + s.incrementalCost, 0);
+        const totalFederalIncrementalCost = perStudent.reduce((sum, s) => sum + s.federalIncrementalCost, 0);
+        const totalStateIncrementalCost = perStudent.reduce((sum, s) => sum + s.stateIncrementalCost, 0);
         const netBenefit = usableCredit - totalIncrementalCost;
 
         return {
@@ -135,6 +149,8 @@ export function AotcResult({
             usableCredit,
             unusableNonrefundableCredit,
             totalIncrementalCost,
+            totalFederalIncrementalCost,
+            totalStateIncrementalCost,
             netBenefit,
         };
     }, [
@@ -171,6 +187,7 @@ export function AotcResult({
                         <strong>{student.studentName}</strong>: {t("resultsQualifiedExpenses")}{" "}
                         {formatWholeDollars(student.qualifiedExpenses)}, {t("resultsIncrementalCost")}{" "}
                         {formatWholeDollars(student.incrementalCost)}
+                        {incrementalCostBreakdown(t, student.federalIncrementalCost, student.stateIncrementalCost)}
                     </li>
                 ))}
             </ul>
@@ -186,6 +203,11 @@ export function AotcResult({
                 )}
                 <p>
                     {t("resultsTotalIncrementalCost")}: {formatWholeDollars(evaluation.totalIncrementalCost)}
+                    {incrementalCostBreakdown(
+                        t,
+                        evaluation.totalFederalIncrementalCost,
+                        evaluation.totalStateIncrementalCost,
+                    )}
                 </p>
                 <p>
                     {t("resultsNetBenefit")}: {formatWholeDollars(evaluation.netBenefit)}

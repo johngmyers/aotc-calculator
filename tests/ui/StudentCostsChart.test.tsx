@@ -1,5 +1,5 @@
 import {Children, cloneElement, isValidElement, type ReactElement, type ReactNode} from "react";
-import {cleanup, render, screen, waitFor} from "@testing-library/react";
+import {cleanup, fireEvent, render, screen, waitFor} from "@testing-library/react";
 import {afterEach, describe, expect, it, vi} from "vitest";
 import {
     buildRoundTicks,
@@ -34,10 +34,10 @@ vi.mock("recharts", async (importOriginal) => {
 });
 
 const samplePoints: StudentCostChartPoint[] = [
-    {qualifiedExpenses: 100, cost: 0, credit: 100, outOfScopeForVITA: false},
-    {qualifiedExpenses: 2000, cost: 132, credit: 2000, outOfScopeForVITA: false},
-    {qualifiedExpenses: 4000, cost: 352, credit: 2500, outOfScopeForVITA: false},
-    {qualifiedExpenses: 5000, cost: 462, credit: 2500, outOfScopeForVITA: false},
+    {qualifiedExpenses: 100, cost: 0, federalCost: 0, stateCost: 0, credit: 100, outOfScopeForVITA: false},
+    {qualifiedExpenses: 2000, cost: 132, federalCost: 132, stateCost: 0, credit: 2000, outOfScopeForVITA: false},
+    {qualifiedExpenses: 4000, cost: 352, federalCost: 352, stateCost: 0, credit: 2500, outOfScopeForVITA: false},
+    {qualifiedExpenses: 5000, cost: 462, federalCost: 462, stateCost: 0, credit: 2500, outOfScopeForVITA: false},
 ];
 
 describe("StudentCostChart", () => {
@@ -88,8 +88,22 @@ describe("StudentCostChart", () => {
         });
 
         const updatedPoints: StudentCostChartPoint[] = [
-            {qualifiedExpenses: 1000, cost: 200, credit: 1000, outOfScopeForVITA: false},
-            {qualifiedExpenses: 4000, cost: 500, credit: 2500, outOfScopeForVITA: false},
+            {
+                qualifiedExpenses: 1000,
+                cost: 200,
+                federalCost: 200,
+                stateCost: 0,
+                credit: 1000,
+                outOfScopeForVITA: false
+            },
+            {
+                qualifiedExpenses: 4000,
+                cost: 500,
+                federalCost: 500,
+                stateCost: 0,
+                credit: 2500,
+                outOfScopeForVITA: false
+            },
         ];
 
         rerender(<StudentCostChart points={updatedPoints} t={t}/>);
@@ -98,6 +112,66 @@ describe("StudentCostChart", () => {
             expect(container.querySelector("[data-stale='false']")).toBeTruthy();
             expect(container.querySelectorAll(".recharts-line-curve")).toHaveLength(2);
         });
+    });
+
+    it("shows a federal-only line and total, federal, and state costs in the hover when state costs exist", async () => {
+        const pointsWithStateCost: StudentCostChartPoint[] = [
+            {qualifiedExpenses: 100, cost: 100, federalCost: 80, stateCost: 20, credit: 100, outOfScopeForVITA: false},
+            {
+                qualifiedExpenses: 2000,
+                cost: 300,
+                federalCost: 220,
+                stateCost: 80,
+                credit: 2000,
+                outOfScopeForVITA: false
+            },
+        ];
+        const {container} = render(<StudentCostChart points={pointsWithStateCost} t={t}/>);
+
+        await waitFor(() => {
+            expect(container.querySelectorAll(".recharts-line-curve")).toHaveLength(3);
+        });
+
+        const surface = container.querySelector(".recharts-surface");
+        expect(surface).toBeTruthy();
+        fireEvent.mouseMove(surface!, {clientX: 120, clientY: 140});
+
+        await waitFor(() => {
+            const tooltipItems = container.querySelectorAll(".recharts-tooltip-item");
+            expect(Array.from(tooltipItems, (item) => item.textContent)).toEqual([
+                "Otaltay ostcay: $100",
+                "Ederalfay-onlyyay ostcay: $80",
+                "Atestay ostcay: $20",
+                "AOTC-ay: $100",
+            ]);
+        });
+    });
+
+    it("uses distinct line patterns for federal-only cost and AOTC", async () => {
+        const pointsWithStateCost: StudentCostChartPoint[] = [
+            {qualifiedExpenses: 100, cost: 100, federalCost: 80, stateCost: 20, credit: 100, outOfScopeForVITA: false},
+            {
+                qualifiedExpenses: 2000,
+                cost: 300,
+                federalCost: 220,
+                stateCost: 80,
+                credit: 2000,
+                outOfScopeForVITA: false
+            },
+        ];
+        const {container} = render(<StudentCostChart points={pointsWithStateCost} t={t}/>);
+
+        await waitFor(() => {
+            expect(container.querySelectorAll(".recharts-line-curve")).toHaveLength(3);
+        });
+
+        const curves = Array.from(container.querySelectorAll(".recharts-line-curve"));
+        expect(curves.map((curve) => curve.getAttribute("stroke-dasharray"))).toEqual([
+            null,
+            "12 6",
+            "2 6",
+        ]);
+        expect(curves[2].getAttribute("stroke-linecap")).toBe("round");
     });
 });
 
@@ -116,8 +190,22 @@ describe("computeAlignedDomains", () => {
 
     it("does not anchor axes to 0 when values sit well above 0", () => {
         const elevatedPoints: StudentCostChartPoint[] = [
-            {qualifiedExpenses: 2000, cost: 8000, credit: 9000, outOfScopeForVITA: false},
-            {qualifiedExpenses: 4000, cost: 8500, credit: 10000, outOfScopeForVITA: false},
+            {
+                qualifiedExpenses: 2000,
+                cost: 8000,
+                federalCost: 8000,
+                stateCost: 0,
+                credit: 9000,
+                outOfScopeForVITA: false
+            },
+            {
+                qualifiedExpenses: 4000,
+                cost: 8500,
+                federalCost: 8500,
+                stateCost: 0,
+                credit: 10000,
+                outOfScopeForVITA: false
+            },
         ];
 
         const {costDomain, creditDomain} = computeAlignedDomains(elevatedPoints);
