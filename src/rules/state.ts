@@ -3,7 +3,7 @@ import {FederalTaxYear, FilingStatus} from "./federal.js";
 import {CaliforniaRules} from "./california.js";
 
 export interface StateUiBehaviors {
-    adjustAgi: boolean;
+    noTax?: boolean;
 }
 
 const BRACKETS_NO_TAX: TaxBrackets = [
@@ -11,10 +11,10 @@ const BRACKETS_NO_TAX: TaxBrackets = [
 ] as const;
 
 const UI_BEHAVIORS_NO_TAX: StateUiBehaviors = {
-    adjustAgi: false,
+    noTax: true,
 } as const;
 
-const TAX_RULE_NO_TAX: Record<FilingStatus, StateTaxRules> = {
+export const TAX_RULE_NO_TAX: Record<FilingStatus, StateTaxRules> = {
     single: {
         brackets: BRACKETS_NO_TAX,
         ui: UI_BEHAVIORS_NO_TAX,

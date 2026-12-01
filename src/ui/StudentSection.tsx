@@ -9,7 +9,8 @@ import {calculateTaxes, GrossIncome} from "../calc/calculateTaxes.js";
 import {areStudentExpenseCostsEqual, StudentExpenseCost} from "../calc/optimizeAotc.js";
 import {getFederalLineRevision} from "../rules/federalLines.js";
 import {SubjectToKiddieTax} from "./SubjectToKiddieTax.js";
-import {State, StateRules} from "../rules/state.js";
+import {State, StateRules, TAX_RULE_NO_TAX} from "../rules/state.js";
+import {getStateLineRevision} from "../rules/stateLines.js";
 import {getDefaultState, StateSelector} from "./StateSelector.js";
 
 export interface StudentSectionProps {
@@ -139,6 +140,12 @@ export function StudentSection({
     const [otherItemizedExpenses, setOtherItemizedExpenses] = useState<number | undefined>(undefined);
     const stateOfResidenceId = useId();
     const [stateOfResidence, setStateOfResidence] = useState<State>(getDefaultState(taxYear));
+    const stateFilingStatus = StateRules[taxYear]?.[stateOfResidence]?.[filingStatus] ?? TAX_RULE_NO_TAX[filingStatus];
+    const stateLineRevision = getStateLineRevision(taxYear, stateOfResidence);
+    const stateAgiAdditionsId = useId();
+    const [stateAgiAdditions, setStateAgiAdditions] = useState<number | undefined>(undefined);
+    const stateAgiSubtractionsId = useId();
+    const [stateAgiSubtractions, setStateAgiSubtractions] = useState<number | undefined>(undefined);
     const lastEmittedErrorResultRef = useRef<StudentSectionErrorResult | undefined>(undefined);
 
     useEffect(() => {
@@ -499,6 +506,30 @@ export function StudentSection({
                     onValueChange={setStateOfResidence}
                     t={t}
                 />
+                <div hidden={stateFilingStatus.ui.noTax === true}>
+                    <label htmlFor={stateAgiAdditionsId}>{t("stateAgiAdditionsLabel")}</label>
+                    {" "}
+                    <IntegerInput
+                        id={stateAgiAdditionsId}
+                        value={stateAgiAdditions}
+                        onValueChange={setStateAgiAdditions}
+                        t={t}
+                    />
+                    {" "}
+                    <HelpTooltip t={t} lineRefs={stateLineRevision.agiAdditions}/>
+                </div>
+                <div hidden={stateFilingStatus.ui.noTax === true}>
+                    <label htmlFor={stateAgiSubtractionsId}>{t("stateAgiSubtractionsLabel")}</label>
+                    {" "}
+                    <IntegerInput
+                        id={stateAgiSubtractionsId}
+                        value={stateAgiSubtractions}
+                        onValueChange={setStateAgiSubtractions}
+                        t={t}
+                    />
+                    {" "}
+                    <HelpTooltip t={t} lineRefs={stateLineRevision.agiSubtractions}/>
+                </div>
             </div>,
         ],
     );

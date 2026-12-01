@@ -948,4 +948,83 @@ describe("StudentSection numeric line fields", () => {
             });
         },
     );
+
+    it("shows state AGI adjustments for taxable states and hides them for no-tax states", () => {
+        const pig = makePigLatinTranslator();
+        render(
+            <StudentSection
+                {...DEFAULT_PROPS}
+                studentNumber={1}
+                hidden={false}
+                stayWithinVitaScope={false}
+                onNameChange={vi.fn()}
+                t={pig}
+            />,
+        );
+
+        const additions = screen.getByRole("textbox", {name: "Atestay AGI-ay additionsyay"});
+        const subtractions = screen.getByRole("textbox", {name: "Atestay AGI-ay ubtractionssay"});
+        fireEvent.change(additions, {target: {value: "2000"}});
+        fireEvent.change(subtractions, {target: {value: "500"}});
+        expect(additions).toHaveValue("2,000");
+        expect(subtractions).toHaveValue("500");
+
+        fireEvent.change(screen.getByLabelText(pig("stateOfResidenceLabel")), {
+            target: {value: "TX"},
+        });
+
+        expect(screen.queryByRole("textbox", {name: "Atestay AGI-ay additionsyay"})).not.toBeInTheDocument();
+        expect(screen.queryByRole("textbox", {name: "Atestay AGI-ay ubtractionssay"})).not.toBeInTheDocument();
+    });
+
+    it("uses no-tax rules when the selected state has no filing-status rules for the tax year", () => {
+        const pig = makePigLatinTranslator();
+        const props = {
+            studentNumber: 1,
+            hidden: false,
+            stayWithinVitaScope: false,
+            onNameChange: vi.fn(),
+            onExpenseCostsChange: vi.fn(),
+            onErrorResultChange: vi.fn(),
+            t: pig,
+        };
+        const {rerender} = render(<StudentSection {...props} taxYear={2026} expensesCap={4_000}/>);
+
+        expect(screen.getByRole("textbox", {name: "Atestay AGI-ay additionsyay"})).toBeInTheDocument();
+
+        rerender(<StudentSection {...props} taxYear={2027} expensesCap={4_000}/>);
+
+        expect(screen.queryByRole("textbox", {name: "Atestay AGI-ay additionsyay"})).not.toBeInTheDocument();
+        expect(screen.queryByRole("textbox", {name: "Atestay AGI-ay ubtractionssay"})).not.toBeInTheDocument();
+    });
+
+    it("shows state AGI adjustment tooltips for California line references", () => {
+        const pig = makePigLatinTranslator();
+        render(
+            <StudentSection
+                {...DEFAULT_PROPS}
+                studentNumber={1}
+                hidden={false}
+                stayWithinVitaScope={false}
+                onNameChange={vi.fn()}
+                t={pig}
+            />,
+        );
+
+        fireEvent.change(screen.getByLabelText(pig("stateOfResidenceLabel")), {
+            target: {value: "CA"},
+        });
+
+        const additions = screen.getByRole("textbox", {name: "Atestay AGI-ay additionsyay"});
+        const additionsContainer = additions.parentElement!.parentElement!;
+        fireEvent.focus(within(additionsContainer).getByRole("button"));
+        expect(within(additionsContainer).getByRole("tooltip")).toHaveTextContent("Ormfay 540 inelay 16");
+
+        const subtractions = screen.getByRole("textbox", {name: "Atestay AGI-ay ubtractionssay"});
+        const subtractionsContainer = subtractions.parentElement!.parentElement!;
+        fireEvent.focus(within(subtractionsContainer).getByRole("button"));
+        expect(within(subtractionsContainer).getByRole("tooltip")).toHaveTextContent(
+            "Ormfay 540 inelay 14;Ormfay 540A inelay 14g",
+        );
+    });
 });

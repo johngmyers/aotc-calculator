@@ -87,6 +87,8 @@ chartCostLabel: "Student's tax"
 chartCreditLabel: AOTC
 chartXAxisLabel: "Student's qualified expenses"
 stateOfResidenceLabel: State of residence
+stateAgiAdditionsLabel: State AGI additions
+stateAgiSubtractionsLabel: State AGI subtractions
 stateNameAK: Alaska
 stateNameCA: California
 stateNameFL: Florida

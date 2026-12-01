@@ -11,13 +11,14 @@ export type HelpTooltipProps =
 }
     | {
     t: Translator;
-    lineRefs: FormLineRefs;
+    lineRefs?: FormLineRefs;
     textKey?: never;
     vars?: never;
 };
 
-function resolveTooltipText(t: Translator, props: HelpTooltipProps): string {
+function resolveTooltipText(t: Translator, props: HelpTooltipProps): string | undefined {
     if (props.lineRefs !== undefined) {
+        if (props.lineRefs.refs.length === 0) return undefined;
         const separator = props.lineRefs.additive ? t("federalLineAdditiveSeparator") : t("federalLineListSeparator");
         return props.lineRefs.refs.map((lineRef) => {
             const kindKey =
@@ -31,7 +32,7 @@ function resolveTooltipText(t: Translator, props: HelpTooltipProps): string {
             });
         }).join(separator);
     }
-    return t(props.textKey, props.vars);
+    return props.textKey === undefined ? undefined : t(props.textKey, props.vars);
 }
 
 export function HelpTooltip(props: HelpTooltipProps) {
@@ -42,6 +43,8 @@ export function HelpTooltip(props: HelpTooltipProps) {
     const triggerLabel =
         (props.textKey !== undefined ? t.try(`${props.textKey}Label`, props.vars) : undefined) ??
         t("helpTooltipDefaultTriggerLabel");
+
+    if (text === undefined) return null;
 
     return (
         <span

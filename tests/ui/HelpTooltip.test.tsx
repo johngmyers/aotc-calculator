@@ -152,5 +152,16 @@ describe("HelpTooltip", () => {
         fireEvent.blur(button);
         expect(screen.queryByRole("tooltip")).toBeNull();
     });
+
+    it("does not render when line references are missing or empty", () => {
+        const pig = makePigLatinTranslator();
+
+        const missingLine = render(<HelpTooltip t={pig} lineRefs={undefined}/>);
+        expect(screen.queryByRole("button")).toBeNull();
+        missingLine.unmount();
+
+        render(<HelpTooltip t={pig} lineRefs={{refs: []}}/>);
+        expect(screen.queryByRole("button")).toBeNull();
+    });
 })
 
