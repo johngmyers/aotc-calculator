@@ -70,8 +70,10 @@ function computeStudentExpenseCosts({
         }];
     }
 
+    const maxShiftableExpenses = Math.max(0, expensesCap - minEducationExpenses);
+
     return Array.from(
-        {length: 1 + Math.min(maxAdditionalScholarships, expensesCap)},
+        {length: 1 + Math.min(maxAdditionalScholarships, maxShiftableExpenses)},
         (_, i): StudentExpenseCost => {
             const federalGrossIncome = {
                 ...baseFederalGrossIncome,

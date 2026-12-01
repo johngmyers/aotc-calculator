@@ -1070,4 +1070,41 @@ describe("StudentSection numeric line fields", () => {
             "Ormfay 540 inelay 14;Ormfay 540A inelay 14g",
         );
     });
+
+    it("does not calculate shifted expense costs above the AOTC cap but always calculates base expenses", () => {
+        const pig = makePigLatinTranslator();
+        const onExpenseCostsChange = vi.fn();
+        render(
+            <StudentSection
+                {...DEFAULT_PROPS}
+                expensesCap={4_000}
+                studentNumber={1}
+                hidden={false}
+                stayWithinVitaScope={false}
+                onNameChange={vi.fn()}
+                onExpenseCostsChange={onExpenseCostsChange}
+                t={pig}
+            />,
+        );
+
+        fireEvent.change(screen.getByLabelText("AGI-ay"), {target: {value: "20000"}});
+        fireEvent.change(screen.getByLabelText("Ualifiedqay educationyay expensesyay"), {
+            target: {value: "3500"},
+        });
+        fireEvent.change(screen.getByLabelText("Iftableshay axtay-eefray olarshipsschay"), {
+            target: {value: "1000"},
+        });
+
+        const cappedCosts = onExpenseCostsChange.mock.calls.at(-1)?.[0] as StudentExpenseCost[];
+        expect(cappedCosts).toHaveLength(501);
+        expect(cappedCosts[0].qualifiedExpenses).toBe(3_500);
+        expect(cappedCosts.at(-1)?.qualifiedExpenses).toBe(4_000);
+
+        fireEvent.change(screen.getByLabelText("Ualifiedqay educationyay expensesyay"), {
+            target: {value: "4500"},
+        });
+        const baseCosts = onExpenseCostsChange.mock.calls.at(-1)?.[0] as StudentExpenseCost[];
+        expect(baseCosts).toHaveLength(1);
+        expect(baseCosts[0].qualifiedExpenses).toBe(4_500);
+    });
 });
