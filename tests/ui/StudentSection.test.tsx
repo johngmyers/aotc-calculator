@@ -112,7 +112,7 @@ describe("StudentSection", () => {
             label: opt.textContent,
         }));
         expect(options).toEqual(
-            FILING_STATUS_ORDER.filter((status) => status !== "qss").map((status) => ({
+            FILING_STATUS_ORDER.filter((status) => status !== "qss" && status !== "mfj").map((status) => ({
                 value: status,
                 label: testT(FILING_STATUS_LABEL_KEYS[status]),
             })),
@@ -132,9 +132,6 @@ describe("StudentSection", () => {
         );
 
         const select = screen.getByLabelText(testT("filingStatusLabel"));
-        fireEvent.change(select, {target: {value: "mfj"}});
-        expect(select).toHaveValue("mfj");
-
         fireEvent.change(select, {target: {value: "hoh"}});
         expect(select).toHaveValue("hoh");
     });
@@ -537,7 +534,6 @@ describe("StudentSection", () => {
             />,
         );
 
-        const filingStatusSelect = screen.getByLabelText("Ilingfay atusstay");
         const parentStatusSelect = screen.getByLabelText(
             "Ilingfay atusstay ofyay Ormfay 8615 (Iddiekay Axtay) applicableyay arentpay",
         );
@@ -556,20 +552,6 @@ describe("StudentSection", () => {
         ) as HTMLInputElement;
 
         // Defaults to single, 19-23 enrolled, living parent checked -> subject to Kiddie Tax initially.
-        expect(parentStatusSelect.closest("div")).toBeVisible();
-        expect(parentTiInput.closest("div")).toBeVisible();
-        expect(parentLtcgInput.closest("div")).toBeVisible();
-        expect(directDeductionsInput.closest("div")).toBeVisible();
-
-        // Switching student filing status to MFJ exempts them from Kiddie Tax -> fields hide.
-        fireEvent.change(filingStatusSelect, {target: {value: "mfj"}});
-        expect(parentStatusSelect.closest("div")).not.toBeVisible();
-        expect(parentTiInput.closest("div")).not.toBeVisible();
-        expect(parentLtcgInput.closest("div")).not.toBeVisible();
-        expect(directDeductionsInput.closest("div")).not.toBeVisible();
-
-        // Switching back to single restores Kiddie Tax -> fields show.
-        fireEvent.change(filingStatusSelect, {target: {value: "single"}});
         expect(parentStatusSelect.closest("div")).toBeVisible();
         expect(parentTiInput.closest("div")).toBeVisible();
         expect(parentLtcgInput.closest("div")).toBeVisible();
@@ -777,7 +759,7 @@ describe("StudentSection", () => {
         expect(latestCosts![0]).toMatchObject({federalCost: 5590, stateCost: 1575});
     });
 
-    it("does not offer QSS as the dependent filing status", () => {
+    it("does not offer QSS or MFJ as dependent filing statuses", () => {
         const pig = makePigLatinTranslator();
         render(
             <StudentSection
@@ -792,6 +774,7 @@ describe("StudentSection", () => {
 
         const select = screen.getByLabelText("Ilingfay atusstay");
         expect(select.querySelector('option[value="qss"]')).not.toBeInTheDocument();
+        expect(select.querySelector('option[value="mfj"]')).not.toBeInTheDocument();
     });
 });
 
