@@ -2,7 +2,8 @@ import {TaxError} from "./calculateTaxes.js";
 import {AotcInput, calculateAotc, FederalTaxRules} from "./calculateAotc.js";
 
 export type StudentExpenseCost = { qualifiedExpenses: number } & (TaxError | {
-    cost: number
+    federalCost: number
+    stateCost: number
     outOfScopeForVITA: boolean
 });
 
@@ -33,7 +34,8 @@ export function areStudentExpenseCostsEqual(
 
             if (!isTaxError(point) && !isTaxError(other)) {
                 return (
-                    point.cost === other.cost &&
+                    point.federalCost === other.federalCost &&
+                    point.stateCost === other.stateCost &&
                     point.outOfScopeForVITA === other.outOfScopeForVITA
                 );
             }
@@ -91,7 +93,7 @@ export function optimizeAotc({
 
             const aotcResult = calculateAotc(rules, workingAotcInput);
             const credit = aotcResult.refundableCredit + Math.min(tiMinusNonrefundable, aotcResult.nonrefundableCredit);
-            const benefit = credit - expenseCost.cost;
+            const benefit = credit - expenseCost.federalCost - expenseCost.stateCost;
             if (benefit > bestBenefit) {
                 bestQualifiedExpenses = expenseCost.qualifiedExpenses
                 bestBenefit = benefit;

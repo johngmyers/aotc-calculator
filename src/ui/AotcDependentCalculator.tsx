@@ -96,7 +96,8 @@ export function AotcDependentCalculator({
     const [studentExpenseCosts, setStudentExpenseCosts] = useState<StudentExpenseCost[][]>(() =>
         Array.from({length: MAX_STUDENTS}, () => [{
             qualifiedExpenses: 0,
-            cost: 0,
+            federalCost: 0,
+            stateCost: 0,
             outOfScopeForVITA: false,
         }]),
     );

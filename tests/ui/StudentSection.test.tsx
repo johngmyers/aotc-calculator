@@ -1,5 +1,6 @@
 import {afterEach, describe, expect, it, vi} from "vitest";
 import {cleanup, fireEvent, render, screen, within} from "@testing-library/react";
+import {type StudentExpenseCost} from "../../src/calc/optimizeAotc.js";
 import {StudentSection} from "../../src/ui/StudentSection.js";
 import {getTranslator, Translator} from "../../src/ui/i18n.js";
 import {FILING_STATUS_LABEL_KEYS, FILING_STATUS_ORDER} from "../../src/ui/AotcDependentCalculator.js";
@@ -14,6 +15,17 @@ const DEFAULT_PROPS = {
     onExpenseCostsChange: vi.fn(),
     onErrorResultChange: vi.fn(),
 };
+
+type CalculatedStudentExpenseCost = Extract<StudentExpenseCost, { federalCost: number; stateCost: number }>;
+
+function assertCalculatedCosts(
+    costs: StudentExpenseCost[] | undefined,
+): asserts costs is CalculatedStudentExpenseCost[] {
+    expect(costs).toBeDefined();
+    if (!costs || costs.some((cost) => !("federalCost" in cost) || !("stateCost" in cost))) {
+        throw new Error("Expected student expense costs to include tax calculations");
+    }
+}
 
 afterEach(() => {
     cleanup();
@@ -205,12 +217,12 @@ describe("StudentSection", () => {
         );
 
         const latestCosts = onExpenseCostsChange.mock.calls.at(-1)?.[0] as
-            | Array<{ qualifiedExpenses: number; cost: number }>
+            | StudentExpenseCost[]
             | undefined;
-        expect(latestCosts).toBeDefined();
+        assertCalculatedCosts(latestCosts);
 
-        const baselineCost = latestCosts![0].cost;
-        const shifted1kCost = latestCosts![1000].cost;
+        const baselineCost = latestCosts![0].federalCost;
+        const shifted1kCost = latestCosts![1000].federalCost;
         expect(shifted1kCost - baselineCost).toBeGreaterThan(0);
     });
 
@@ -301,11 +313,11 @@ describe("StudentSection", () => {
         fireEvent.change(optionalScholarshipsInput, {target: {value: "1000"}});
 
         let latestCosts = onExpenseCostsChange.mock.calls.at(-1)?.[0] as
-            | Array<{ qualifiedExpenses: number; cost: number }>
+            | StudentExpenseCost[]
             | undefined;
-        expect(latestCosts).toBeDefined();
+        assertCalculatedCosts(latestCosts);
         // Shifting $1,000 increases taxable income from $10,000 to $11,000 (10% bracket -> +$100).
-        expect(latestCosts![1000].cost - latestCosts![0].cost).toBe(100);
+        expect(latestCosts![1000].federalCost - latestCosts![0].federalCost).toBe(100);
 
         // AGI = 40,000 -> 0.5% charitable floor = 200; cash gifts = 1,000 -> 800 deduction at baseline.
         // At +1,000 shifted scholarship (AGI = 41,000), floor rises to 205 -> 795 deduction, taxable income +1,005 @ 12% = 120.60 -> 121.
@@ -313,12 +325,12 @@ describe("StudentSection", () => {
         fireEvent.change(cashGiftsInput, {target: {value: "1000"}});
 
         latestCosts = onExpenseCostsChange.mock.calls.at(-1)?.[0] as
-            | Array<{ qualifiedExpenses: number; cost: number }>
+            | StudentExpenseCost[]
             | undefined;
-        expect(latestCosts).toBeDefined();
-        expect(latestCosts![0].cost).toBe(4456);
-        expect(latestCosts![1000].cost).toBe(4577);
-        expect(latestCosts![1000].cost - latestCosts![0].cost).toBe(121);
+        assertCalculatedCosts(latestCosts);
+        expect(latestCosts![0].federalCost).toBe(4456);
+        expect(latestCosts![1000].federalCost).toBe(4577);
+        expect(latestCosts![1000].federalCost - latestCosts![0].federalCost).toBe(121);
     });
 
     it("has no effect from checking spouse itemizes when filing status is changed away from mfs", () => {
@@ -352,11 +364,11 @@ describe("StudentSection", () => {
         fireEvent.change(optionalScholarshipsInput, {target: {value: "1000"}});
 
         const mfsCosts = onExpenseCostsChange.mock.calls.at(-1)?.[0] as
-            | Array<{ qualifiedExpenses: number; cost: number }>
+            | StudentExpenseCost[]
             | undefined;
-        expect(mfsCosts).toBeDefined();
-        expect(mfsCosts![0].cost).toBe(1552);
-        expect(mfsCosts![1000].cost).toBe(1672);
+        assertCalculatedCosts(mfsCosts);
+        expect(mfsCosts![0].federalCost).toBe(1552);
+        expect(mfsCosts![1000].federalCost).toBe(1672);
 
         // Switch away from MFS to Single while checkbox remains checked:
         // at i = 0, dependent standard deduction is max($1,350, $0 + $450) = $1,350 -> taxable = $13,650 -> $1,390;
@@ -364,11 +376,11 @@ describe("StudentSection", () => {
         fireEvent.change(filingStatusSelect, {target: {value: "single"}});
 
         const singleCosts = onExpenseCostsChange.mock.calls.at(-1)?.[0] as
-            | Array<{ qualifiedExpenses: number; cost: number }>
+            | StudentExpenseCost[]
             | undefined;
-        expect(singleCosts).toBeDefined();
-        expect(singleCosts![0].cost).toBe(1390);
-        expect(singleCosts![1000].cost).toBe(1498);
+        assertCalculatedCosts(singleCosts);
+        expect(singleCosts![0].federalCost).toBe(1390);
+        expect(singleCosts![1000].federalCost).toBe(1498);
     });
 
 
@@ -409,11 +421,11 @@ describe("StudentSection", () => {
         fireEvent.change(optionalScholarshipsInput, {target: {value: "1000"}});
 
         const latestCosts = onExpenseCostsChange.mock.calls.at(-1)?.[0] as
-            | Array<{ qualifiedExpenses: number; cost: number }>
+            | StudentExpenseCost[]
             | undefined;
-        expect(latestCosts).toBeDefined();
-        expect(latestCosts![0].cost).toBe(2032);
-        expect(latestCosts![1000].cost).toBe(2153);
+        assertCalculatedCosts(latestCosts);
+        expect(latestCosts![0].federalCost).toBe(2032);
+        expect(latestCosts![1000].federalCost).toBe(2153);
     });
 
     it("emits an empty expense cost array when AGI is cleared after being set", () => {
@@ -462,7 +474,7 @@ describe("StudentSection", () => {
         );
 
         const latestCosts = onExpenseCostsChange.mock.calls.at(-1)?.[0] as
-            | Array<{ qualifiedExpenses: number; cost: number }>
+            | StudentExpenseCost[]
             | undefined;
         expect(latestCosts).toHaveLength(251);
         expect(latestCosts!.at(-1)?.qualifiedExpenses).toBe(250);
@@ -494,9 +506,9 @@ describe("StudentSection", () => {
         );
 
         const baselineNoItemized = onExpenseCostsChange.mock.calls.at(-1)?.[0] as
-            | Array<{ qualifiedExpenses: number; cost: number }>
+            | StudentExpenseCost[]
             | undefined;
-        expect(baselineNoItemized).toBeDefined();
+        assertCalculatedCosts(baselineNoItemized);
 
         // Add pre-floor medical expenses (7.5% of $20,000 = $1,500 floor; $3,500 -> $2,000 deduction),
         // SALT ($2,000), and interest/casualty/other itemized expenses ($1,500), lowering tax below baseline.
@@ -505,11 +517,11 @@ describe("StudentSection", () => {
         fireEvent.change(screen.getByLabelText(testT("otherItemizedExpensesLabel")), {target: {value: "1500"}});
 
         const withItemized = onExpenseCostsChange.mock.calls.at(-1)?.[0] as
-            | Array<{ qualifiedExpenses: number; cost: number }>
+            | StudentExpenseCost[]
             | undefined;
-        expect(withItemized).toBeDefined();
-        expect(withItemized![0].cost).toBeLessThan(baselineNoItemized![0].cost);
-        expect(withItemized![1000].cost).toBeGreaterThan(withItemized![0].cost);
+        assertCalculatedCosts(withItemized);
+        expect(withItemized![0].federalCost).toBeLessThan(baselineNoItemized![0].federalCost);
+        expect(withItemized![1000].federalCost).toBeGreaterThan(withItemized![0].federalCost);
     });
 
     it("shows Kiddie Tax fields only when subject to Kiddie Tax and hides them when stayWithinVitaScope is true", () => {
@@ -660,7 +672,7 @@ describe("StudentSection", () => {
         );
 
         const baselineCosts = onExpenseCostsChange.mock.calls.at(-1)?.[0] as
-            | Array<{ qualifiedExpenses: number; cost: number }>
+            | StudentExpenseCost[]
             | undefined;
         expect(baselineCosts).toBeDefined();
 
@@ -690,7 +702,7 @@ describe("StudentSection", () => {
         );
 
         const updatedCosts = onExpenseCostsChange.mock.calls.at(-1)?.[0] as
-            | Array<{ qualifiedExpenses: number; cost: number }>
+            | StudentExpenseCost[]
             | undefined;
         expect(updatedCosts).toBeDefined();
         expect(updatedCosts).not.toEqual(baselineCosts);
@@ -732,6 +744,37 @@ describe("StudentSection", () => {
         rerender(<StudentSection {...props} taxYear={2026}/>);
         expect(onErrorResultChange).toHaveBeenLastCalledWith(undefined);
         expect(onErrorResultChange).toHaveBeenCalledTimes(2);
+    });
+
+    it("calculates federal and state costs using state AGI adjustments", () => {
+        const pig = makePigLatinTranslator();
+        const onExpenseCostsChange = vi.fn();
+
+        render(
+            <StudentSection
+                {...DEFAULT_PROPS}
+                studentNumber={1}
+                hidden={false}
+                stayWithinVitaScope={false}
+                onNameChange={vi.fn()}
+                onExpenseCostsChange={onExpenseCostsChange}
+                t={pig}
+            />,
+        );
+
+        fireEvent.change(screen.getByLabelText("AGI-ay"), {target: {value: "50000"}});
+        fireEvent.change(screen.getByRole("textbox", {name: "Atestay AGI-ay additionsyay"}), {
+            target: {value: "2000"},
+        });
+        fireEvent.change(screen.getByRole("textbox", {name: "Atestay AGI-ay ubtractionssay"}), {
+            target: {value: "500"},
+        });
+
+        const latestCosts = onExpenseCostsChange.mock.calls.at(-1)?.[0] as
+            | Array<{ federalCost: number; stateCost: number }>
+            | undefined;
+        expect(latestCosts).toBeDefined();
+        expect(latestCosts![0]).toMatchObject({federalCost: 5590, stateCost: 1575});
     });
 });
 

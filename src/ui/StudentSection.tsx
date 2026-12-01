@@ -9,7 +9,7 @@ import {calculateTaxes, GrossIncome} from "../calc/calculateTaxes.js";
 import {areStudentExpenseCostsEqual, StudentExpenseCost} from "../calc/optimizeAotc.js";
 import {getFederalLineRevision} from "../rules/federalLines.js";
 import {SubjectToKiddieTax} from "./SubjectToKiddieTax.js";
-import {State, StateRules, TAX_RULE_NO_TAX} from "../rules/state.js";
+import {State, StateRules, StateTaxRules, TAX_RULE_NO_TAX} from "../rules/state.js";
 import {getStateLineRevision} from "../rules/stateLines.js";
 import {getDefaultState, StateSelector} from "./StateSelector.js";
 
@@ -43,7 +43,9 @@ interface ComputeStudentExpenseCostsProps {
     taxYear: FederalTaxYear
     expensesCap: number
     filingStatus: FilingStatus
-    baseGrossIncome: GrossIncome
+    stateTaxRules: StateTaxRules
+    baseFederalGrossIncome: GrossIncome
+    baseStateGrossIncome: GrossIncome
     minEducationExpenses: number
     maxAdditionalScholarships: number
 }
@@ -52,7 +54,9 @@ function computeStudentExpenseCosts({
                                         taxYear,
                                         expensesCap,
                                         filingStatus,
-                                        baseGrossIncome,
+                                        stateTaxRules,
+                                        baseFederalGrossIncome,
+                                        baseStateGrossIncome,
                                         minEducationExpenses,
                                         maxAdditionalScholarships,
                                     }: ComputeStudentExpenseCostsProps): StudentExpenseCost[] {
@@ -60,7 +64,8 @@ function computeStudentExpenseCosts({
     if (!taxRules) {
         return [{
             qualifiedExpenses: 0,
-            cost: 0,
+            federalCost: 0,
+            stateCost: 0,
             outOfScopeForVITA: false,
         }];
     }
@@ -68,22 +73,38 @@ function computeStudentExpenseCosts({
     return Array.from(
         {length: 1 + Math.min(maxAdditionalScholarships, expensesCap)},
         (_, i): StudentExpenseCost => {
-            const grossIncome = {
-                ...baseGrossIncome,
-                agi: baseGrossIncome.agi + i,
-                taxableScholarships: (baseGrossIncome.taxableScholarships ?? 0) + i,
+            const federalGrossIncome = {
+                ...baseFederalGrossIncome,
+                agi: baseFederalGrossIncome.agi + i,
+                taxableScholarships: (baseFederalGrossIncome.taxableScholarships ?? 0) + i,
             }
-            const outcome = calculateTaxes(taxRules, grossIncome);
-            if ("errorCode" in outcome) {
+            const federalOutcome = calculateTaxes(taxRules, federalGrossIncome);
+            if ("errorCode" in federalOutcome) {
                 return {
                     qualifiedExpenses: minEducationExpenses + i,
-                    ...outcome,
+                    ...federalOutcome,
                 };
             }
+
+            const stateGrossIncome = {
+                ...baseStateGrossIncome,
+                federalAgi: federalGrossIncome.agi,
+                agi: baseStateGrossIncome.agi + i,
+                taxableScholarships: (baseStateGrossIncome.taxableScholarships ?? 0) + i,
+            };
+            const stateOutcome = calculateTaxes(stateTaxRules, stateGrossIncome);
+            if ("errorCode" in stateOutcome) {
+                return {
+                    qualifiedExpenses: minEducationExpenses + i,
+                    ...stateOutcome,
+                };
+            }
+
             return {
                 qualifiedExpenses: minEducationExpenses + i,
-                cost: outcome.tax,
-                outOfScopeForVITA: outcome.outOfScopeForVITA,
+                federalCost: federalOutcome.tax,
+                stateCost: stateOutcome.tax,
+                outOfScopeForVITA: federalOutcome.outOfScopeForVITA || stateOutcome.outOfScopeForVITA,
             }
         });
 }
@@ -176,7 +197,7 @@ export function StudentSection({
                 },
                 rules: FederalRules[taxYear as FederalTaxYear]?.[parentFilingStatus],
             } : undefined;
-            const baseGrossIncome = {
+            const baseFederalGrossIncome = {
                 claimedAsDependent: true,
                 agi: agi,
                 ltcg: ltcg,
@@ -191,11 +212,18 @@ export function StudentSection({
                 parent: parent,
                 directlyConnectedItemizedDeductions: directlyConnectedItemizedDeductions,
             }
+            const baseStateGrossIncome = {
+                ...baseFederalGrossIncome,
+                federalAgi: baseFederalGrossIncome.agi,
+                agi: baseFederalGrossIncome.agi + (stateAgiAdditions ?? 0) - (stateAgiSubtractions ?? 0),
+            };
             return computeStudentExpenseCosts({
                 taxYear,
                 expensesCap,
                 filingStatus,
-                baseGrossIncome: baseGrossIncome,
+                stateTaxRules: stateFilingStatus,
+                baseFederalGrossIncome,
+                baseStateGrossIncome,
                 minEducationExpenses: minEducationExpenses ?? 0,
                 maxAdditionalScholarships: maxAdditionalScholarships ?? 0,
             });
@@ -226,6 +254,9 @@ export function StudentSection({
         medicalExpenses,
         salt,
         otherItemizedExpenses,
+        stateFilingStatus,
+        stateAgiAdditions,
+        stateAgiSubtractions,
         onExpenseCostsChange,
     ]);
 

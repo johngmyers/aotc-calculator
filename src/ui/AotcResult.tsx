@@ -84,8 +84,12 @@ export function AotcResult({
                 (c) => c.qualifiedExpenses === optStudent.qualifiedExpenses,
             );
 
-            const baseCost = baseline && !("errorCode" in baseline) ? baseline.cost : 0;
-            const chosenCost = chosen && !("errorCode" in chosen) ? chosen.cost : 0;
+            const baseCost = baseline && !("errorCode" in baseline)
+                ? baseline.federalCost + baseline.stateCost
+                : 0;
+            const chosenCost = chosen && !("errorCode" in chosen)
+                ? chosen.federalCost + chosen.stateCost
+                : 0;
 
             const costChartPoints: StudentCostChartPoint[] = candidates.flatMap((studentExpenseCost) => {
                 if ("errorCode" in studentExpenseCost) {
@@ -107,7 +111,7 @@ export function AotcResult({
                     Math.min(usableTaxHeadroom, pointAotcResult.nonrefundableCredit);
                 return [{
                     qualifiedExpenses: studentExpenseCost.qualifiedExpenses,
-                    cost: studentExpenseCost.cost,
+                    cost: studentExpenseCost.federalCost + studentExpenseCost.stateCost,
                     credit: pointUsableCredit,
                     outOfScopeForVITA: studentExpenseCost.outOfScopeForVITA,
                 }];
