@@ -112,7 +112,7 @@ describe("StudentSection", () => {
             label: opt.textContent,
         }));
         expect(options).toEqual(
-            FILING_STATUS_ORDER.map((status) => ({
+            FILING_STATUS_ORDER.filter((status) => status !== "qss").map((status) => ({
                 value: status,
                 label: testT(FILING_STATUS_LABEL_KEYS[status]),
             })),
@@ -775,6 +775,23 @@ describe("StudentSection", () => {
             | undefined;
         expect(latestCosts).toBeDefined();
         expect(latestCosts![0]).toMatchObject({federalCost: 5590, stateCost: 1575});
+    });
+
+    it("does not offer QSS as the dependent filing status", () => {
+        const pig = makePigLatinTranslator();
+        render(
+            <StudentSection
+                {...DEFAULT_PROPS}
+                studentNumber={1}
+                hidden={false}
+                stayWithinVitaScope={false}
+                onNameChange={vi.fn()}
+                t={pig}
+            />,
+        );
+
+        const select = screen.getByLabelText("Ilingfay atusstay");
+        expect(select.querySelector('option[value="qss"]')).not.toBeInTheDocument();
     });
 });
 

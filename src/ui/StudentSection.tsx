@@ -289,7 +289,7 @@ export function StudentSection({
                     value={filingStatus}
                     onChange={(e) => setFilingStatus(e.target.value as FilingStatus)}
                 >
-                    {FILING_STATUS_ORDER.map((status) => (
+                    {FILING_STATUS_ORDER.filter((status) => status !== "qss").map((status) => (
                         <option key={status} value={status}>
                             {t(FILING_STATUS_LABEL_KEYS[status])}
                         </option>
