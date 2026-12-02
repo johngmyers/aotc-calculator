@@ -164,7 +164,9 @@ export function StudentSection({
     const [otherItemizedExpenses, setOtherItemizedExpenses] = useState<number | undefined>(undefined);
     const stateOfResidenceId = useId();
     const [stateOfResidence, setStateOfResidence] = useState<State>(getDefaultState(taxYear));
-    const stateFilingStatus = StateRules[taxYear]?.[stateOfResidence]?.[filingStatus] ?? TAX_RULE_NO_TAX[filingStatus];
+    const stateFilingStatusSelectId = useId();
+    const [stateFilingStatus, setStateFilingStatus] = useState<FilingStatus>("single");
+    const stateTaxRules = StateRules[taxYear]?.[stateOfResidence]?.[stateFilingStatus] ?? TAX_RULE_NO_TAX[stateFilingStatus];
     const stateLineRevision = getStateLineRevision(taxYear, stateOfResidence);
     const stateAgiAdditionsId = useId();
     const [stateAgiAdditions, setStateAgiAdditions] = useState<number | undefined>(undefined);
@@ -180,6 +182,8 @@ export function StudentSection({
     const [stateOtherItemizedExpenseAdditions, setStateOtherItemizedExpenseAdditions] = useState<number | undefined>(undefined);
     const stateOtherItemizedExpenseSubtractionsId = useId();
     const [stateOtherItemizedExpenseSubtractions, setStateOtherItemizedExpenseSubtractions] = useState<number | undefined>(undefined);
+    const stateParentFilingStatusSelectId = useId();
+    const [stateParentFilingStatus, setStateParentFilingStatus] = useState<FilingStatus>("mfj");
     const stateParentTaxableIncomeId = useId();
     const [stateParentTaxableIncome, setStateParentTaxableIncome] = useState<number | undefined>(undefined);
     const lastEmittedErrorResultRef = useRef<StudentSectionErrorResult | undefined>(undefined);
@@ -212,12 +216,12 @@ export function StudentSection({
                 },
                 rules: FederalRules[taxYear as FederalTaxYear]?.[parentFilingStatus],
             } : undefined;
-            const stateParent = subjectToKiddieTax && stateFilingStatus.kiddieTax ? {
+            const stateParent = subjectToKiddieTax && stateTaxRules.kiddieTax ? {
                 income: {
                     taxableIncome: stateParentTaxableIncome ?? 0,
                     ltcg: parentLtcg ?? 0,
                 },
-                rules: StateRules[taxYear]?.[stateOfResidence]?.[parentFilingStatus]!,
+                rules: StateRules[taxYear]?.[stateOfResidence]?.[stateParentFilingStatus]!,
             } : undefined;
             const baseFederalGrossIncome = {
                 claimedAsDependent: true,
@@ -238,18 +242,18 @@ export function StudentSection({
             const baseStateGrossIncome = {
                 ...baseFederalGrossIncome,
                 medicalExpenses: (medicalExpenses ?? 0) +
-                    (stateFilingStatus.ui.medicalExpenseAddition ?
+                    (stateTaxRules.ui.medicalExpenseAddition ?
                         (stateMedicalExpenseAdditions ?? 0) : 0),
-                miscellaneousExpenses: stateFilingStatus.ui.miscellaneousExpenseAdditions ?
+                miscellaneousExpenses: stateTaxRules.ui.miscellaneousExpenseAdditions ?
                     stateMiscellaneousExpenseAdditions ?? 0 : 0,
-                salt: stateFilingStatus.ui.saltSubtractions
+                salt: stateTaxRules.ui.saltSubtractions
                     ? Math.max(0, (baseFederalGrossIncome.salt ?? 0) - (stateSaltSubtractions ?? 0))
                     : baseFederalGrossIncome.salt,
                 otherItemizedExpenses: Math.max(
                     0,
                     (baseFederalGrossIncome.otherItemizedExpenses ?? 0) +
-                    (stateFilingStatus.ui.otherItemizedExpenseAdditions ? stateOtherItemizedExpenseAdditions ?? 0 : 0) -
-                    (stateFilingStatus.ui.otherItemizedExpenseSubtractions ? stateOtherItemizedExpenseSubtractions ?? 0 : 0),
+                    (stateTaxRules.ui.otherItemizedExpenseAdditions ? stateOtherItemizedExpenseAdditions ?? 0 : 0) -
+                    (stateTaxRules.ui.otherItemizedExpenseSubtractions ? stateOtherItemizedExpenseSubtractions ?? 0 : 0),
                 ),
                 federalAgi: baseFederalGrossIncome.agi,
                 agi: baseFederalGrossIncome.agi + (stateAgiAdditions ?? 0) - (stateAgiSubtractions ?? 0),
@@ -259,7 +263,7 @@ export function StudentSection({
                 taxYear,
                 expensesCap,
                 filingStatus,
-                stateTaxRules: stateFilingStatus,
+                stateTaxRules,
                 baseFederalGrossIncome,
                 baseStateGrossIncome,
                 minEducationExpenses: minEducationExpenses ?? 0,
@@ -294,7 +298,7 @@ export function StudentSection({
         medicalExpenses,
         salt,
         otherItemizedExpenses,
-        stateFilingStatus,
+        stateTaxRules,
         stateOfResidence,
         stateAgiAdditions,
         stateAgiSubtractions,
@@ -303,6 +307,7 @@ export function StudentSection({
         stateSaltSubtractions,
         stateOtherItemizedExpenseAdditions,
         stateOtherItemizedExpenseSubtractions,
+        stateParentFilingStatus,
         onExpenseCostsChange,
     ]);
 
@@ -586,8 +591,33 @@ export function StudentSection({
                 />
             </div>,
             <div
+                key="state-filing-status"
+                hidden={stateTaxRules.ui.noTax === true}
+            >
+                <FilingStatusControl
+                    id={stateFilingStatusSelectId}
+                    labelKey="stateFilingStatusLabel"
+                    federalValue={filingStatus}
+                    onChange={setStateFilingStatus}
+                    isDependent
+                    t={t}
+                />
+            </div>,
+            <div
+                key="state-parent-filing-status"
+                hidden={!stateTaxRules.kiddieTax || !subjectToKiddieTax || stayWithinVitaScope}
+            >
+                <FilingStatusControl
+                    id={stateParentFilingStatusSelectId}
+                    labelKey="stateParentFilingStatusLabel"
+                    federalValue={parentFilingStatus}
+                    onChange={setStateParentFilingStatus}
+                    t={t}
+                />
+            </div>,
+            <div
                 key="state-parent-ti"
-                hidden={!stateFilingStatus.kiddieTax || !subjectToKiddieTax || stayWithinVitaScope}
+                hidden={!stateTaxRules.kiddieTax || !subjectToKiddieTax || stayWithinVitaScope}
             >
                 <label htmlFor={stateParentTaxableIncomeId}>{t("stateParentTaxableIncomeLabel")}</label>
                 <span className="required-indicator" aria-hidden="true">*</span>
@@ -602,7 +632,7 @@ export function StudentSection({
                 {" "}
                 <HelpTooltip t={t} lineRefs={stateLineRevision.parentTaxableIncome}/>
             </div>,
-            <div hidden={stateFilingStatus.ui.noTax === true}>
+            <div hidden={stateTaxRules.ui.noTax === true}>
                 <label htmlFor={stateAgiAdditionsId}>{t("stateAgiAdditionsLabel")}</label>
                 {" "}
                 <IntegerInput
@@ -614,7 +644,7 @@ export function StudentSection({
                 {" "}
                 <HelpTooltip t={t} lineRefs={stateLineRevision.agiAdditions}/>
             </div>,
-            <div hidden={stateFilingStatus.ui.noTax === true}>
+            <div hidden={stateTaxRules.ui.noTax === true}>
                 <label htmlFor={stateAgiSubtractionsId}>{t("stateAgiSubtractionsLabel")}</label>
                 {" "}
                 <IntegerInput
@@ -626,7 +656,7 @@ export function StudentSection({
                 {" "}
                 <HelpTooltip t={t} lineRefs={stateLineRevision.agiSubtractions}/>
             </div>,
-            <div hidden={!stateFilingStatus.ui.medicalExpenseAddition}>
+            <div hidden={!stateTaxRules.ui.medicalExpenseAddition}>
                 <label htmlFor={stateMedicalExpenseAdditionsId}>{t("stateMedicalExpenseAdditionsLabel")}</label>
                 {" "}
                 <IntegerInput
@@ -638,7 +668,7 @@ export function StudentSection({
                 {" "}
                 <HelpTooltip t={t} lineRefs={stateLineRevision.medicalExpenseAdditions}/>
             </div>,
-            <div hidden={!stateFilingStatus.ui.miscellaneousExpenseAdditions}>
+            <div hidden={!stateTaxRules.ui.miscellaneousExpenseAdditions}>
                 <label htmlFor={stateMiscellaneousExpenseAdditionsId}>{t("stateMiscellaneousExpensesLabel")}</label>
                 {" "}
                 <IntegerInput
@@ -650,7 +680,7 @@ export function StudentSection({
                 {" "}
                 <HelpTooltip t={t} lineRefs={stateLineRevision.miscellaneousExpenseAdditions}/>
             </div>,
-            <div hidden={!stateFilingStatus.ui.saltSubtractions}>
+            <div hidden={!stateTaxRules.ui.saltSubtractions}>
                 <label htmlFor={stateSaltSubtractionsId}>{t("stateSaltSubtractionsLabel")}</label>
                 {" "}
                 <IntegerInput
@@ -662,7 +692,7 @@ export function StudentSection({
                 {" "}
                 <HelpTooltip t={t} lineRefs={stateLineRevision.saltSubtractions}/>
             </div>,
-            <div hidden={!stateFilingStatus.ui.otherItemizedExpenseAdditions}>
+            <div hidden={!stateTaxRules.ui.otherItemizedExpenseAdditions}>
                 <label
                     htmlFor={stateOtherItemizedExpenseAdditionsId}>{t("stateOtherItemizedExpenseAdditionsLabel")}</label>
                 {" "}
@@ -675,7 +705,7 @@ export function StudentSection({
                 {" "}
                 <HelpTooltip t={t} lineRefs={stateLineRevision.otherItemizedExpenseAdditions}/>
             </div>,
-            <div hidden={!stateFilingStatus.ui.otherItemizedExpenseSubtractions}>
+            <div hidden={!stateTaxRules.ui.otherItemizedExpenseSubtractions}>
                 <label
                     htmlFor={stateOtherItemizedExpenseSubtractionsId}>{t("stateOtherItemizedExpenseSubtractionsLabel")}</label>
                 {" "}

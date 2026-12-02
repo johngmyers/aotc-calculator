@@ -68,4 +68,63 @@ describe("FilingStatus", () => {
 
         expect(onChange).toHaveBeenCalledWith("hoh");
     });
+
+    it("defaults to the federal filing status and follows federal changes until a state status is selected", () => {
+        const onChange = vi.fn();
+        const props = {
+            id: "state-filing-status",
+            labelKey: "filingStatusLabel" as const,
+            federalValue: "single" as const,
+            onChange,
+            isDependent: true,
+            t: makePigLatinTranslator(),
+        };
+        const {rerender} = render(<FilingStatusControl {...props}/>);
+
+        const select = screen.getByRole("combobox", {name: "Ilingfay atusstay"});
+        expect(select).toHaveValue("sameAsFederal");
+        expect(onChange).toHaveBeenLastCalledWith("single");
+        expect(within(select).getAllByRole("option").map((option) => [option.getAttribute("value"), option.textContent]))
+            .toEqual([
+                ["sameAsFederal", "Amesay asyay ederalfay"],
+                ["single", "Inglesay"],
+                ["hoh", "Eadhay ofyay Ouseholdhay"],
+                ["mfs", "Arriedmay Ilingfay Eparatelysay"],
+            ]);
+
+        rerender(<FilingStatusControl {...props} federalValue="mfs"/>);
+        expect(select).toHaveValue("sameAsFederal");
+        expect(onChange).toHaveBeenLastCalledWith("mfs");
+
+        fireEvent.change(select, {target: {value: "hoh"}});
+        expect(onChange).toHaveBeenLastCalledWith("hoh");
+
+        rerender(<FilingStatusControl {...props} federalValue="single"/>);
+        expect(select).toHaveValue("hoh");
+        expect(onChange).toHaveBeenLastCalledWith("hoh");
+
+        fireEvent.change(select, {target: {value: "sameAsFederal"}});
+        expect(onChange).toHaveBeenLastCalledWith("single");
+    });
+
+    it("keeps the overridden state status when the federal filing status changes", () => {
+        const onChange = vi.fn();
+        const props = {
+            id: "state-filing-status",
+            labelKey: "filingStatusLabel" as const,
+            federalValue: "single" as const,
+            onChange,
+            t: makePigLatinTranslator(),
+        };
+        const {rerender} = render(<FilingStatusControl {...props}/>);
+        const select = screen.getByRole("combobox", {name: "Ilingfay atusstay"});
+
+        fireEvent.change(select, {target: {value: "hoh"}});
+        expect(onChange).toHaveBeenLastCalledWith("hoh");
+
+        rerender(<FilingStatusControl {...props} federalValue="mfs"/>);
+
+        expect(select).toHaveValue("hoh");
+        expect(onChange).toHaveBeenLastCalledWith("hoh");
+    });
 });

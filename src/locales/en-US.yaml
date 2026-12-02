@@ -32,7 +32,7 @@ stayWithinVitaScopeTooltip: >-
 taxYearLabel: Tax year
 claimantSectionTitle: Claimant
 filingStatusLabel: Filing status
-blindLabel: Blind
+sameAsFederal: Same as federal
 filingStatusSingle: Single
 filingStatusHoh: Head of Household
 filingStatusMfj: Married Filing Jointly
@@ -40,6 +40,7 @@ filingStatusMfs: Married Filing Separately
 filingStatusQss: Qualifying Surviving Spouse
 aotcDisallowedByFilingStatus: AOTC is disallowed by filing status.
 spouseItemizesDeductionsLabel: Spouse itemizes deductions
+blindLabel: Blind
 ageLabel: "Age at end of tax year"
 ageBracketUnder18: "0-17"
 ageBracket18: "18"
@@ -107,6 +108,7 @@ stateNameTN: Tennessee
 stateNameTX: Texas
 stateNameWA: Washington
 stateNameWY: Wyoming
+stateFilingStatusLabel: State filing status
 stateAgiAdditionsLabel: State AGI additions
 stateAgiSubtractionsLabel: State AGI subtractions
 stateMedicalExpenseAdditionsLabel: State additions for medical expenses
@@ -114,5 +116,6 @@ stateMiscellaneousExpensesLabel: State miscellaneous expenses
 stateSaltSubtractionsLabel: State subtractions for state and local taxes
 stateOtherItemizedExpenseAdditionsLabel: State additions for interest, casualty losses, and other itemized deductions
 stateOtherItemizedExpenseSubtractionsLabel: State subtractions for interest, casualty losses, and other itemized deductions
+stateParentFilingStatusLabel: State filing status of Form 8615 (Kiddie Tax) applicable parent
 stateParentTaxableIncomeLabel: Taxable income of kiddie-tax-applicable parent, as defined by the student's state
 californiaMedicalExpenseAdditionsTooltip: Federal-tax-free HSA disbursements used to reimburse a qualified medical expense paid during the same tax year

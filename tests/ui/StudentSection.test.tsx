@@ -1378,4 +1378,69 @@ describe("StudentSection numeric line fields", () => {
 
         expect(within(container).getByRole("tooltip")).toHaveTextContent("Ormfay FTB 3800, Artpay II, inelay 6");
     });
+
+    it("uses a different state filing status for the student without changing federal tax", () => {
+        const pig = makePigLatinTranslator();
+        const onExpenseCostsChange = vi.fn();
+        render(
+            <StudentSection
+                {...DEFAULT_PROPS}
+                studentNumber={1}
+                hidden={false}
+                stayWithinVitaScope={false}
+                onNameChange={vi.fn()}
+                onExpenseCostsChange={onExpenseCostsChange}
+                t={pig}
+            />,
+        );
+
+        const stateFilingStatus = screen.getByRole("combobox", {name: "Atestay ilingfay atusstay"});
+        expect(stateFilingStatus).toHaveValue("sameAsFederal");
+        fireEvent.change(screen.getByLabelText("AGI-ay"), {target: {value: "50000"}});
+        const federalAndStateCosts = onExpenseCostsChange.mock.calls.at(-1)?.[0] as StudentExpenseCost[] | undefined;
+        assertCalculatedCosts(federalAndStateCosts);
+
+        fireEvent.change(stateFilingStatus, {target: {value: "hoh"}});
+        const stateHohCosts = onExpenseCostsChange.mock.calls.at(-1)?.[0] as StudentExpenseCost[] | undefined;
+        assertCalculatedCosts(stateHohCosts);
+
+        expect(stateFilingStatus).toHaveValue("hoh");
+        expect(stateHohCosts[0].federalCost).toBe(federalAndStateCosts[0].federalCost);
+        expect(stateHohCosts[0].stateCost).not.toBe(federalAndStateCosts[0].stateCost);
+    });
+
+    it("uses a different state filing status for the applicable parent without changing federal tax", () => {
+        const pig = makePigLatinTranslator();
+        const onExpenseCostsChange = vi.fn();
+        render(
+            <StudentSection
+                {...DEFAULT_PROPS}
+                studentNumber={1}
+                hidden={false}
+                stayWithinVitaScope={false}
+                onNameChange={vi.fn()}
+                onExpenseCostsChange={onExpenseCostsChange}
+                t={pig}
+            />,
+        );
+
+        fireEvent.change(screen.getByLabelText("AGI-ay"), {target: {value: "50000"}});
+        fireEvent.change(screen.getByRole("textbox", {
+            name: "Axabletay incomeyay ofyay iddiekay-axtay-applicableyay arentpay, asyay efinedday ybay ethay udentstay'say atestay",
+        }), {target: {value: "100000"}});
+        const sameAsFederalCosts = onExpenseCostsChange.mock.calls.at(-1)?.[0] as StudentExpenseCost[] | undefined;
+        assertCalculatedCosts(sameAsFederalCosts);
+
+        const stateParentStatus = screen.getByRole("combobox", {
+            name: "Atestay ilingfay atusstay ofyay Ormfay 8615 (Iddiekay Axtay) applicableyay arentpay",
+        });
+        expect(stateParentStatus).toHaveValue("sameAsFederal");
+        fireEvent.change(stateParentStatus, {target: {value: "single"}});
+        const stateSingleParentCosts = onExpenseCostsChange.mock.calls.at(-1)?.[0] as StudentExpenseCost[] | undefined;
+        assertCalculatedCosts(stateSingleParentCosts);
+
+        expect(stateParentStatus).toHaveValue("single");
+        expect(stateSingleParentCosts[0].federalCost).toBe(sameAsFederalCosts[0].federalCost);
+        expect(stateSingleParentCosts[0].stateCost).not.toBe(sameAsFederalCosts[0].stateCost);
+    });
 });
