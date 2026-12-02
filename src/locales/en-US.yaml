@@ -29,6 +29,7 @@ stayWithinVitaScopeTooltip: >-
 taxYearLabel: Tax year
 claimantSectionTitle: Claimant
 filingStatusLabel: Filing status
+blindLabel: Blind
 filingStatusSingle: Single
 filingStatusHoh: Head of Household
 filingStatusMfj: Married Filing Jointly

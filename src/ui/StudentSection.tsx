@@ -129,6 +129,7 @@ export function StudentSection({
     const [rawName, setRawName] = useState("");
     const filingStatusSelectId = useId();
     const [filingStatus, setFilingStatus] = useState<FilingStatus>("single");
+    const [isBlind, setIsBlind] = useState(false);
     const [spouseItemizesDeductions, setSpouseItemizesDeductions] = useState(false);
     const [subjectToKiddieTax, setSubjectToKiddieTax] = useState<boolean>(false);
     const parentFilingStatusSelectId = useId();
@@ -211,6 +212,7 @@ export function StudentSection({
                 salt: salt,
                 otherItemizedExpenses: otherItemizedExpenses,
                 taxableScholarships: minTaxableScholarships ?? 0,
+                blindCount: (isBlind ? 1 : 0) as 0 | 1,
                 parent: parent,
                 directlyConnectedItemizedDeductions: directlyConnectedItemizedDeductions,
             }
@@ -239,6 +241,7 @@ export function StudentSection({
         taxYear,
         expensesCap,
         filingStatus,
+        isBlind,
         spouseItemizesDeductions,
         subjectToKiddieTax,
         parentFilingStatus,
@@ -304,6 +307,16 @@ export function StudentSection({
                         onChange={(e) => setSpouseItemizesDeductions(e.target.checked)}
                     />
                     {t("spouseItemizesDeductionsLabel")}
+                </label>
+            </div>,
+            <div key="blind">
+                <label>
+                    <input
+                        type="checkbox"
+                        checked={isBlind}
+                        onChange={(e) => setIsBlind(e.target.checked)}
+                    />
+                    {t("blindLabel")}
                 </label>
             </div>,
             <SubjectToKiddieTax

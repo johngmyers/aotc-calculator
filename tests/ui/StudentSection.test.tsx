@@ -4,6 +4,7 @@ import {type StudentExpenseCost} from "../../src/calc/optimizeAotc.js";
 import {StudentSection} from "../../src/ui/StudentSection.js";
 import {getTranslator, Translator} from "../../src/ui/i18n.js";
 import {FILING_STATUS_LABEL_KEYS, FILING_STATUS_ORDER} from "../../src/ui/AotcDependentCalculator.js";
+import {StateRules} from "../../src/rules/state.js";
 import {makePigLatinTranslator} from "./pigLatin.js";
 import {tryGetTooltipButtonForInput} from "./helpers.js";
 
@@ -776,6 +777,38 @@ describe("StudentSection", () => {
         expect(select.querySelector('option[value="qss"]')).not.toBeInTheDocument();
         expect(select.querySelector('option[value="mfj"]')).not.toBeInTheDocument();
     });
+
+    it("applies the student's blindness standard-deduction addition to federal taxes", () => {
+        const pig = makePigLatinTranslator();
+        const onExpenseCostsChange = vi.fn();
+        render(
+            <StudentSection
+                {...DEFAULT_PROPS}
+                studentNumber={1}
+                hidden={false}
+                stayWithinVitaScope={false}
+                onNameChange={vi.fn()}
+                onExpenseCostsChange={onExpenseCostsChange}
+                t={pig}
+            />,
+        );
+
+        fireEvent.change(screen.getByLabelText("AGI-ay"), {target: {value: "50000"}});
+        const blindCheckbox = screen.getByLabelText("Indblay");
+        const baselineCosts = onExpenseCostsChange.mock.calls.at(-1)?.[0] as StudentExpenseCost[] | undefined;
+        assertCalculatedCosts(baselineCosts);
+        const baselineFederalCost = baselineCosts[0].federalCost;
+        const baselineStateCost = baselineCosts[0].stateCost;
+
+        fireEvent.click(blindCheckbox);
+
+        const blindCosts = onExpenseCostsChange.mock.calls.at(-1)?.[0] as StudentExpenseCost[] | undefined;
+        assertCalculatedCosts(blindCosts);
+        expect(blindCheckbox).toBeChecked();
+        expect(blindCosts[0].federalCost).toBeLessThan(baselineFederalCost);
+        expect(blindCosts[0].stateCost).toBe(baselineStateCost);
+    });
+
 });
 
 type NumericLineFieldSpec = {
