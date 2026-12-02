@@ -98,6 +98,7 @@ stateAgiAdditionsLabel: State AGI additions
 stateAgiSubtractionsLabel: State AGI subtractions
 stateMedicalExpenseAdditionsLabel: State additions for medical expenses
 stateMiscellaneousExpensesLabel: State miscellaneous expenses
+stateSaltSubtractionsLabel: State subtractions for state and local taxes
 stateNameAK: Alaska
 stateNameCA: California
 stateNameFL: Florida

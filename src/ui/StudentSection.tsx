@@ -174,6 +174,8 @@ export function StudentSection({
     const [stateMedicalExpenseAdditions, setStateMedicalExpenseAdditions] = useState<number | undefined>(undefined);
     const stateMiscellaneousExpenseAdditionsId = useId();
     const [stateMiscellaneousExpenseAdditions, setStateMiscellaneousExpenseAdditions] = useState<number | undefined>(undefined);
+    const stateSaltSubtractionsId = useId();
+    const [stateSaltSubtractions, setStateSaltSubtractions] = useState<number | undefined>(undefined);
     const lastEmittedErrorResultRef = useRef<StudentSectionErrorResult | undefined>(undefined);
 
     useEffect(() => {
@@ -227,6 +229,9 @@ export function StudentSection({
                         (stateMedicalExpenseAdditions ?? 0) : 0),
                 miscellaneousExpenses: stateFilingStatus.ui.miscellaneousExpenseAdditions ?
                     stateMiscellaneousExpenseAdditions ?? 0 : 0,
+                salt: stateFilingStatus.ui.saltSubtractions
+                    ? Math.max(0, (baseFederalGrossIncome.salt ?? 0) - (stateSaltSubtractions ?? 0))
+                    : baseFederalGrossIncome.salt,
                 federalAgi: baseFederalGrossIncome.agi,
                 agi: baseFederalGrossIncome.agi + (stateAgiAdditions ?? 0) - (stateAgiSubtractions ?? 0),
             };
@@ -273,6 +278,7 @@ export function StudentSection({
         stateAgiSubtractions,
         stateMedicalExpenseAdditions,
         stateMiscellaneousExpenseAdditions,
+        stateSaltSubtractions,
         onExpenseCostsChange,
     ]);
 
@@ -611,6 +617,18 @@ export function StudentSection({
                 />
                 {" "}
                 <HelpTooltip t={t} lineRefs={stateLineRevision.miscellaneousExpenseAdditions}/>
+            </div>,
+            <div hidden={!stateFilingStatus.ui.saltSubtractions}>
+                <label htmlFor={stateSaltSubtractionsId}>{t("stateSaltSubtractionsLabel")}</label>
+                {" "}
+                <IntegerInput
+                    id={stateSaltSubtractionsId}
+                    value={stateSaltSubtractions}
+                    onValueChange={setStateSaltSubtractions}
+                    t={t}
+                />
+                {" "}
+                <HelpTooltip t={t} lineRefs={stateLineRevision.saltSubtractions}/>
             </div>,
         ],
     );

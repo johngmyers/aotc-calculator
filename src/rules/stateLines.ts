@@ -8,6 +8,7 @@ export type StateLineRevision = {
     agiSubtractions?: FormLineRefs;
     medicalExpenseAdditions?: FormLineRefs;
     miscellaneousExpenseAdditions?: FormLineRefs;
+    saltSubtractions?: FormLineRefs;
 }
 
 export const NO_TAX_LINE_REVISION: StateLineRevision = {};

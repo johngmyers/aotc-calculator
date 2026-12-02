@@ -4,7 +4,6 @@ import {type StudentExpenseCost} from "../../src/calc/optimizeAotc.js";
 import {StudentSection} from "../../src/ui/StudentSection.js";
 import {getTranslator, Translator} from "../../src/ui/i18n.js";
 import {FILING_STATUS_LABEL_KEYS, FILING_STATUS_ORDER} from "../../src/ui/AotcDependentCalculator.js";
-import {StateRules} from "../../src/rules/state.js";
 import {makePigLatinTranslator} from "./pigLatin.js";
 import {tryGetTooltipButtonForInput} from "./helpers.js";
 
@@ -1222,6 +1221,53 @@ describe("StudentSection numeric line fields", () => {
         });
         expect(
             screen.queryByRole("textbox", {name: "Atestay iscellaneousmay expensesyay"}),
+        ).not.toBeInTheDocument();
+    });
+
+    it("applies California state and local tax subtractions only to state taxes", () => {
+        const pig = makePigLatinTranslator();
+        const onExpenseCostsChange = vi.fn();
+        render(
+            <StudentSection
+                {...DEFAULT_PROPS}
+                studentNumber={1}
+                hidden={false}
+                stayWithinVitaScope={false}
+                onNameChange={vi.fn()}
+                onExpenseCostsChange={onExpenseCostsChange}
+                t={pig}
+            />,
+        );
+
+        const stateAndLocalTaxSubtractions = screen.getByRole("textbox", {
+            name: "Atestay ubtractionssay orfay atestay andyay ocallay axestay",
+        });
+        const subtractionsContainer = stateAndLocalTaxSubtractions.parentElement!.parentElement!;
+        fireEvent.focus(within(subtractionsContainer).getByRole("button"));
+        expect(within(subtractionsContainer).getByRole("tooltip")).toHaveTextContent(
+            "Eduleschay CA (540), Artpay II, inelay 5a, olumncay B",
+        );
+
+        fireEvent.change(screen.getByLabelText("AGI-ay"), {target: {value: "50000"}});
+        fireEvent.change(screen.getByLabelText("Atestay andyay ocallay axestay"), {
+            target: {value: "25000"},
+        });
+        const baselineCosts = onExpenseCostsChange.mock.calls.at(-1)?.[0] as StudentExpenseCost[] | undefined;
+        assertCalculatedCosts(baselineCosts);
+
+        fireEvent.change(stateAndLocalTaxSubtractions, {target: {value: "5000"}});
+        const adjustedCosts = onExpenseCostsChange.mock.calls.at(-1)?.[0] as StudentExpenseCost[] | undefined;
+        assertCalculatedCosts(adjustedCosts);
+        expect(adjustedCosts[0].federalCost).toBe(baselineCosts[0].federalCost);
+        expect(adjustedCosts[0].stateCost).toBeGreaterThan(baselineCosts[0].stateCost);
+
+        fireEvent.change(screen.getByLabelText("Atestay ofyay esidenceray"), {
+            target: {value: "TX"},
+        });
+        expect(
+            screen.queryByRole("textbox", {
+                name: "Atestay ubtractionssay orfay atestay andyay ocallay axestay",
+            }),
         ).not.toBeInTheDocument();
     });
 });

@@ -22,4 +22,9 @@ export const CALIFORNIA_LINE_REVISION_2026: StateLineRevision = {
             {kind: "schedule", form: "CA (540)", part: "II", line: "22"},
         ],
     },
+    saltSubtractions: {
+        refs: [
+            {kind: "schedule", form: "CA (540)", part: "II", line: "5a", column: "B"},
+        ],
+    },
 } as const;
