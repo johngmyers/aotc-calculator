@@ -62,7 +62,7 @@ describe("AotcDependentCalculator", () => {
         const list = screen.getByRole("list");
         const items = within(list).getAllByRole("listitem");
         expect(items.length).toBeGreaterThanOrEqual(2);
-        expect(items[2]).toHaveTextContent(/Qualified Business Income \(QBI\)/);
+        expect(items.some((item) => item.textContent?.includes("Qualified Business Income (QBI)") ?? false)).toBe(true);
     });
 
     it("exposes a localized calculator settings landmark and interactive help tooltip", () => {

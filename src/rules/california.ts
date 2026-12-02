@@ -86,7 +86,7 @@ function buildCalifornia2026Rules(): Record<FilingStatus, StateTaxRules> {
             standardDeduction: CA_2026_STANDARD_DEDUCTION_BY_STATUS[status],
             standardDeductionBlindAddon: 0,
             standardDeductionSeniorAddon: 0,
-            dependentStandardDeduction: {base: 1350, earnedAddOn: 450},
+            dependentStandardDeduction: {base: 1350, earnedAddOn: 0},
             kiddieTax: {unearnedIncomeThreshold: 2700, itemizedBase: 1350},
             medicalDeductionThresholdRate: 0.075,
             charitableDeductionThresholdRate: 0,

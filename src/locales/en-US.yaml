@@ -5,6 +5,8 @@ calculatorSettingsSectionLabel: Calculator settings
 scopeExclusionsBlurb: |-
   <p>The following are out of scope for the calculator, if on a <b>student</b> return:</p>
   <ul>
+    <li>Part-year resident of state (unless all states have no income tax)</li>
+    <li>Owes (or would owe under any tested scholarship allocation) income tax to a nonresident state</li>
     <li>65 or older at end of tax year</li>
     <li>Married filing jointly</li>
     <li>Qualified Business Income (QBI) deduction is reduced by taxable income being either very low or above the high-income threshold</li>
@@ -21,6 +23,7 @@ scopeExclusionsBlurb: |-
     <li>Traditional IRA contribution deduction reduced due to high AGI</li>
     <li>Net Investment Income Tax (NIIT)</li>
     <li>Receives taxable distributions from a Qualified Disability Trust and is subject to Form 8615 (Kiddie Tax)</li>
+    <li>State adjustments to directly-connected itemized deductions</li>
   </ul>
 stayWithinVitaScopeLabel: Stay within scope for VITA/TCE
 stayWithinVitaScopeTooltip: >-
