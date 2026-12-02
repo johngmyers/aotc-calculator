@@ -55,27 +55,46 @@ const CA_2026_HOH_BRACKETS: TaxBrackets = [
     {rate: 0.133, until: Infinity},
 ] as const;
 
+const CA_2026_BRACKETS_BY_STATUS: Record<FilingStatus, TaxBrackets> = {
+    single: CA_2026_SINGLE_MFS_BRACKETS,
+    mfs: CA_2026_SINGLE_MFS_BRACKETS,
+    mfj: CA_2026_MFJ_QSS_BRACKETS,
+    qss: CA_2026_MFJ_QSS_BRACKETS,
+    hoh: CA_2026_HOH_BRACKETS,
+} as const;
+
+const CA_2026_STANDARD_DEDUCTION_BY_STATUS: Record<FilingStatus, number> = {
+    single: 5_900,
+    mfs: 5_900,
+    mfj: 11_800,
+    qss: 11_800,
+    hoh: 11_800,
+} as const;
+
+function buildCalifornia2026Rules(): Record<FilingStatus, StateTaxRules> {
+    const statuses: FilingStatus[] = ["single", "mfj", "qss", "mfs", "hoh"];
+    const entries = statuses.map((status) => {
+        const brackets = CA_2026_BRACKETS_BY_STATUS[status];
+        const rules: StateTaxRules = {
+            brackets,
+            capitalGainsBrackets: brackets,
+            standardDeduction: CA_2026_STANDARD_DEDUCTION_BY_STATUS[status],
+            standardDeductionBlindAddon: 0,
+            standardDeductionSeniorAddon: 0,
+            dependentStandardDeduction: {base: 1350, earnedAddOn: 450},
+            kiddieTax: {unearnedIncomeThreshold: 2700, itemizedBase: 1350},
+            medicalDeductionThresholdRate: 0.075,
+            charitableDeductionThresholdRate: 0,
+            miscellaneousDeductionThresholdRate: 0.02,
+            nonItemizerCashCharitableDeductionCap: 0,
+            ui: CA_UI_BEHAVIORS_2026,
+        };
+        return [status, rules] as const;
+    });
+
+    return Object.fromEntries(entries) as Record<FilingStatus, StateTaxRules>;
+}
+
 export const CaliforniaRules: Partial<Record<FederalTaxYear, Record<FilingStatus, StateTaxRules>>> = {
-    2026: {
-        single: {
-            brackets: CA_2026_SINGLE_MFS_BRACKETS,
-            ui: CA_UI_BEHAVIORS_2026,
-        },
-        mfj: {
-            brackets: CA_2026_MFJ_QSS_BRACKETS,
-            ui: CA_UI_BEHAVIORS_2026,
-        },
-        qss: {
-            brackets: CA_2026_MFJ_QSS_BRACKETS,
-            ui: CA_UI_BEHAVIORS_2026,
-        },
-        mfs: {
-            brackets: CA_2026_SINGLE_MFS_BRACKETS,
-            ui: CA_UI_BEHAVIORS_2026,
-        },
-        hoh: {
-            brackets: CA_2026_HOH_BRACKETS,
-            ui: CA_UI_BEHAVIORS_2026,
-        },
-    },
+    2026: buildCalifornia2026Rules(),
 } as const;

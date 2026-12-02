@@ -756,7 +756,7 @@ describe("StudentSection", () => {
             | Array<{ federalCost: number; stateCost: number }>
             | undefined;
         expect(latestCosts).toBeDefined();
-        expect(latestCosts![0]).toMatchObject({federalCost: 5590, stateCost: 1575});
+        expect(latestCosts![0]).toMatchObject({federalCost: 5590, stateCost: 5374});
     });
 
     it("does not offer QSS or MFJ as dependent filing statuses", () => {
