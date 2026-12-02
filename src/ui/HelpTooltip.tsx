@@ -17,6 +17,7 @@ export type HelpTooltipProps =
 };
 
 function resolveTooltipText(t: Translator, props: HelpTooltipProps): string | undefined {
+    if (typeof props.lineRefs === "string") return t(props.lineRefs);
     if (props.lineRefs !== undefined) {
         if (props.lineRefs.refs.length === 0) return undefined;
         const separator = props.lineRefs.additive ? t("federalLineAdditiveSeparator") : t("federalLineListSeparator");

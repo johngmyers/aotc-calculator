@@ -94,11 +94,6 @@ chartStateCostLabel: State cost
 chartCreditLabel: AOTC
 chartXAxisLabel: "Student's qualified expenses"
 stateOfResidenceLabel: State of residence
-stateAgiAdditionsLabel: State AGI additions
-stateAgiSubtractionsLabel: State AGI subtractions
-stateMedicalExpenseAdditionsLabel: State additions for medical expenses
-stateMiscellaneousExpensesLabel: State miscellaneous expenses
-stateSaltSubtractionsLabel: State subtractions for state and local taxes
 stateNameAK: Alaska
 stateNameCA: California
 stateNameFL: Florida
@@ -109,3 +104,9 @@ stateNameTN: Tennessee
 stateNameTX: Texas
 stateNameWA: Washington
 stateNameWY: Wyoming
+stateAgiAdditionsLabel: State AGI additions
+stateAgiSubtractionsLabel: State AGI subtractions
+stateMedicalExpenseAdditionsLabel: State additions for medical expenses
+stateMiscellaneousExpensesLabel: State miscellaneous expenses
+stateSaltSubtractionsLabel: State subtractions for state and local taxes
+californiaMedicalExpenseAdditionsTooltip: Federal-tax-free HSA disbursements used to reimburse a qualified medical expense paid during the same tax year

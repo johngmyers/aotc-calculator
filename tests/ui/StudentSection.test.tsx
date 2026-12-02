@@ -1140,7 +1140,7 @@ describe("StudentSection numeric line fields", () => {
         expect(baseCosts[0].qualifiedExpenses).toBe(4_500);
     });
 
-    it("applies California state medical expense additions and shows the Schedule CA reference only when enabled", () => {
+    it("applies California state medical expense additions and shows the HSA reimbursement details only when enabled", () => {
         const pig = makePigLatinTranslator();
         const onExpenseCostsChange = vi.fn();
         render(
@@ -1161,7 +1161,7 @@ describe("StudentSection numeric line fields", () => {
         const medicalExpenseAdditionsContainer = medicalExpenseAdditions.parentElement!.parentElement!;
         fireEvent.focus(within(medicalExpenseAdditionsContainer).getByRole("button"));
         expect(within(medicalExpenseAdditionsContainer).getByRole("tooltip")).toHaveTextContent(
-            "Eduleschay CA (540), Artpay II, inelay 4, olumncay C",
+            "Ederalfay-axtay-eefray HSA-ay isbursementsday usedyay otay eimburseray ayay ualifiedqay edicalmay expenseyay aidpay uringday ethay amesay axtay yearyay",
         );
 
         fireEvent.change(screen.getByLabelText("AGI-ay"), {target: {value: "50000"}});

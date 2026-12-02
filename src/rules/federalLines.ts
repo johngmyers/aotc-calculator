@@ -1,4 +1,5 @@
 import {FederalTaxYear} from "./federal.js";
+import type {MessageKey} from "../ui/i18n.js";
 
 export type FederalLineKind = "form" | "schedule";
 
@@ -13,7 +14,7 @@ export type FormLineRef = {
 export type FormLineRefs = {
     additive?: boolean
     refs: readonly FormLineRef[]
-}
+} | MessageKey
 
 export type FederalLineRevision = {
     agi: FormLineRefs
