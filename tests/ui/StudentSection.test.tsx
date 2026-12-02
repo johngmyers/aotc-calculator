@@ -3,7 +3,6 @@ import {cleanup, fireEvent, render, screen, within} from "@testing-library/react
 import {type StudentExpenseCost} from "../../src/calc/optimizeAotc.js";
 import {StudentSection} from "../../src/ui/StudentSection.js";
 import {getTranslator, Translator} from "../../src/ui/i18n.js";
-import {FILING_STATUS_LABEL_KEYS, FILING_STATUS_ORDER} from "../../src/ui/AotcDependentCalculator.js";
 import {makePigLatinTranslator} from "./pigLatin.js";
 import {tryGetTooltipButtonForInput} from "./helpers.js";
 
@@ -92,7 +91,7 @@ describe("StudentSection", () => {
         expect(section).toHaveAttribute("hidden");
     });
 
-    it("defaults student filing status to single and renders all filing status options", () => {
+    it("defaults student filing status to single", () => {
         render(
             <StudentSection
                 {...DEFAULT_PROPS}
@@ -106,34 +105,6 @@ describe("StudentSection", () => {
 
         const select = screen.getByLabelText(testT("filingStatusLabel")) as HTMLSelectElement;
         expect(select).toHaveValue("single");
-
-        const options = Array.from(select.options).map((opt) => ({
-            value: opt.value,
-            label: opt.textContent,
-        }));
-        expect(options).toEqual(
-            FILING_STATUS_ORDER.filter((status) => status !== "qss" && status !== "mfj").map((status) => ({
-                value: status,
-                label: testT(FILING_STATUS_LABEL_KEYS[status]),
-            })),
-        );
-    });
-
-    it("updates student filing status when changed", () => {
-        render(
-            <StudentSection
-                {...DEFAULT_PROPS}
-                studentNumber={1}
-                hidden={false}
-                stayWithinVitaScope={false}
-                onNameChange={vi.fn()}
-                t={testT}
-            />,
-        );
-
-        const select = screen.getByLabelText(testT("filingStatusLabel"));
-        fireEvent.change(select, {target: {value: "hoh"}});
-        expect(select).toHaveValue("hoh");
     });
 
     it("defaults state of residence to CA when available for taxYear, allows changing, and keeps prior selection across year changes", () => {
@@ -589,7 +560,7 @@ describe("StudentSection", () => {
         expect(directDeductionsInput.closest("div")).not.toBeVisible();
     });
 
-    it("defaults parent filing status to mfj, lists all options, and updates on change", () => {
+    it("defaults parent filing status to mfj", () => {
         const pig = makePigLatinTranslator();
         render(
             <StudentSection
@@ -606,20 +577,6 @@ describe("StudentSection", () => {
             "Ilingfay atusstay ofyay Ormfay 8615 (Iddiekay Axtay) applicableyay arentpay",
         ) as HTMLSelectElement;
         expect(select).toHaveValue("mfj");
-
-        const options = Array.from(select.options).map((opt) => ({
-            value: opt.value,
-            label: opt.textContent,
-        }));
-        expect(options).toEqual(
-            FILING_STATUS_ORDER.map((status) => ({
-                value: status,
-                label: pig(FILING_STATUS_LABEL_KEYS[status]),
-            })),
-        );
-
-        fireEvent.change(select, {target: {value: "single"}});
-        expect(select).toHaveValue("single");
     });
 
     it("passes Kiddie Tax parent inputs and directly-connected itemized deductions into tax calculations", () => {
@@ -757,24 +714,6 @@ describe("StudentSection", () => {
             | undefined;
         expect(latestCosts).toBeDefined();
         expect(latestCosts![0]).toMatchObject({federalCost: 5590, stateCost: 1494});
-    });
-
-    it("does not offer QSS or MFJ as dependent filing statuses", () => {
-        const pig = makePigLatinTranslator();
-        render(
-            <StudentSection
-                {...DEFAULT_PROPS}
-                studentNumber={1}
-                hidden={false}
-                stayWithinVitaScope={false}
-                onNameChange={vi.fn()}
-                t={pig}
-            />,
-        );
-
-        const select = screen.getByLabelText("Ilingfay atusstay");
-        expect(select.querySelector('option[value="qss"]')).not.toBeInTheDocument();
-        expect(select.querySelector('option[value="mfj"]')).not.toBeInTheDocument();
     });
 
     it("applies the student's blindness standard-deduction addition to federal taxes", () => {

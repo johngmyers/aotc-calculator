@@ -11,16 +11,7 @@ import {StudentSection, type StudentSectionErrorResult} from "./StudentSection.j
 import {StudentExpenseCost} from "../calc/optimizeAotc.js";
 import {AotcResult} from "./AotcResult.js";
 import {ErrorResult} from "./ErrorResult.js";
-
-export const FILING_STATUS_ORDER: FilingStatus[] = ["single", "hoh", "mfj", "mfs", "qss"];
-
-export const FILING_STATUS_LABEL_KEYS = {
-    single: "filingStatusSingle",
-    hoh: "filingStatusHoh",
-    mfj: "filingStatusMfj",
-    mfs: "filingStatusMfs",
-    qss: "filingStatusQss",
-} as const;
+import {FilingStatusControl} from "./FilingStatusControl.js";
 
 const MAX_STUDENTS = 1;
 
@@ -194,18 +185,13 @@ export function AotcDependentCalculator({
                 </h2>,
 
                 <div key="claimant-filing-status">
-                    <label htmlFor={claimantFilingStatusSelectId}>{t("filingStatusLabel")}</label>{" "}
-                    <select
+                    <FilingStatusControl
                         id={claimantFilingStatusSelectId}
+                        labelKey="filingStatusLabel"
                         value={claimantFilingStatus}
-                        onChange={(e) => setClaimantFilingStatus(e.target.value as FilingStatus)}
-                    >
-                        {FILING_STATUS_ORDER.map((status) => (
-                            <option key={status} value={status}>
-                                {t(FILING_STATUS_LABEL_KEYS[status])}
-                            </option>
-                        ))}
-                    </select>
+                        onChange={setClaimantFilingStatus}
+                        t={t}
+                    />
                 </div>,
             ];
 

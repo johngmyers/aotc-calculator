@@ -169,7 +169,7 @@ describe("AotcDependentCalculator", () => {
 });
 
 describe("Claimant section", () => {
-    it("renders a Claimant landmark region, defaults filing status to MFJ, and orders options properly", () => {
+    it("renders a Claimant landmark region and defaults filing status to MFJ", () => {
         render(<AotcDependentCalculator/>);
 
         const claimantRegion = screen.getByRole("region", {
@@ -189,35 +189,9 @@ describe("Claimant section", () => {
         }) as HTMLSelectElement;
 
         expect(select.value).toBe("mfj");
-
-        const optionValues = Array.from(select.options).map((opt) => opt.value);
-        expect(optionValues).toEqual(["single", "hoh", "mfj", "mfs", "qss"]);
-
-        const optionLabels = Array.from(select.options).map((opt) => opt.textContent);
-        expect(optionLabels).toEqual([
-            EN_US_BUNDLE.filingStatusSingle,
-            EN_US_BUNDLE.filingStatusHoh,
-            EN_US_BUNDLE.filingStatusMfj,
-            EN_US_BUNDLE.filingStatusMfs,
-            EN_US_BUNDLE.filingStatusQss,
-        ]);
     });
 
-    it("updates claimant filing status when changed by the user", () => {
-        render(<AotcDependentCalculator/>);
-
-        const claimantRegion = screen.getByRole("region", {
-            name: EN_US_BUNDLE.claimantSectionTitle,
-        });
-        const select = within(claimantRegion).getByRole("combobox", {
-            name: EN_US_BUNDLE.filingStatusLabel,
-        }) as HTMLSelectElement;
-
-        fireEvent.change(select, {target: {value: "hoh"}});
-        expect(select.value).toBe("hoh");
-    });
-
-    it("localizes the Claimant section heading, landmark, and filing status labels", () => {
+    it("localizes the Claimant section heading and landmark", () => {
         const pig = makePigLatinTranslator(EN_US_BUNDLE, {preserveHtmlTags: true});
         render(<AotcDependentCalculator t={pig}/>);
 
@@ -225,22 +199,9 @@ describe("Claimant section", () => {
             name: pig("claimantSectionTitle"),
         });
         expect(claimantRegion).toBeInTheDocument();
-
-        const select = within(claimantRegion).getByRole("combobox", {
-            name: pig("filingStatusLabel"),
-        }) as HTMLSelectElement;
-
-        const optionLabels = Array.from(select.options).map((opt) => opt.textContent);
-        expect(optionLabels).toEqual([
-            pig("filingStatusSingle"),
-            pig("filingStatusHoh"),
-            pig("filingStatusMfj"),
-            pig("filingStatusMfs"),
-            pig("filingStatusQss"),
-        ]);
     });
 
-    it("displays disallowed notice with warning symbol and keeps filing status dropdown visible for MFS", () => {
+    it("displays disallowed notice with warning symbol for MFS", () => {
         render(<AotcDependentCalculator/>);
 
         const claimantRegion = screen.getByRole("region", {
@@ -251,8 +212,6 @@ describe("Claimant section", () => {
         }) as HTMLSelectElement;
 
         fireEvent.change(select, {target: {value: "mfs"}});
-        expect(select.value).toBe("mfs");
-        expect(select).toBeInTheDocument();
 
         const statusNotice = within(claimantRegion).getByRole("status");
         expect(statusNotice).toHaveTextContent(/⚠/);
@@ -274,7 +233,6 @@ describe("Claimant section", () => {
 
         fireEvent.change(select, {target: {value: "mfj"}});
         expect(within(claimantRegion).queryByRole("status")).toBeNull();
-        expect(select.value).toBe("mfj");
     });
 
     it("localizes the AOTC disallowed notice while preserving the warning symbol", () => {

@@ -2,7 +2,6 @@ import {ReactNode, useEffect, useId, useRef, useState} from "react";
 import {MessageKey, TranslationVars, Translator} from "./i18n.js";
 import {wrapNodes} from "./wrapNodes.js";
 import {FederalRules, FederalTaxYear, FilingStatus} from "../rules/federal.js";
-import {FILING_STATUS_LABEL_KEYS, FILING_STATUS_ORDER} from "./AotcDependentCalculator.js";
 import {IntegerInput, valueRequired} from "./IntegerInput.js";
 import {HelpTooltip} from "./HelpTooltip.js";
 import {calculateTaxes, GrossIncome} from "../calc/calculateTaxes.js";
@@ -12,6 +11,7 @@ import {SubjectToKiddieTax} from "./SubjectToKiddieTax.js";
 import {State, StateRules, StateTaxRules, TAX_RULE_NO_TAX} from "../rules/state.js";
 import {getStateLineRevision} from "../rules/stateLines.js";
 import {getDefaultState, StateSelector} from "./StateSelector.js";
+import {FilingStatusControl} from "./FilingStatusControl.js";
 
 export interface StudentSectionProps {
     studentNumber: number
@@ -327,18 +327,14 @@ export function StudentSection({
                 />
             </div>,
             <div key="filing-status">
-                <label htmlFor={filingStatusSelectId}>{t("filingStatusLabel")}</label>{" "}
-                <select
+                <FilingStatusControl
                     id={filingStatusSelectId}
+                    labelKey="filingStatusLabel"
                     value={filingStatus}
-                    onChange={(e) => setFilingStatus(e.target.value as FilingStatus)}
-                >
-                    {FILING_STATUS_ORDER.filter((status) => status !== "qss" && status !== "mfj").map((status) => (
-                        <option key={status} value={status}>
-                            {t(FILING_STATUS_LABEL_KEYS[status])}
-                        </option>
-                    ))}
-                </select>
+                    onChange={setFilingStatus}
+                    isDependent
+                    t={t}
+                />
             </div>,
             <div key="spouse-itemizes" hidden={filingStatus !== "mfs"}>
                 <label>
@@ -367,18 +363,13 @@ export function StudentSection({
                 onChange={setSubjectToKiddieTax}
             />,
             <div key="parent-filing-status" hidden={!subjectToKiddieTax || stayWithinVitaScope}>
-                <label htmlFor={parentFilingStatusSelectId}>{t("studentParentFilingStatusLabel")}</label>{" "}
-                <select
+                <FilingStatusControl
                     id={parentFilingStatusSelectId}
+                    labelKey="studentParentFilingStatusLabel"
                     value={parentFilingStatus}
-                    onChange={(e) => setParentFilingStatus(e.target.value as FilingStatus)}
-                >
-                    {FILING_STATUS_ORDER.map((status) => (
-                        <option key={status} value={status}>
-                            {t(FILING_STATUS_LABEL_KEYS[status])}
-                        </option>
-                    ))}
-                </select>
+                    onChange={setParentFilingStatus}
+                    t={t}
+                />
                 {" "}
                 <HelpTooltip
                     t={t}
