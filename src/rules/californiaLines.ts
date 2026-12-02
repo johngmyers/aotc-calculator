@@ -17,4 +17,9 @@ export const CALIFORNIA_LINE_REVISION_2026: StateLineRevision = {
             {kind: "schedule", form: "CA (540)", part: "II", line: "4", column: "C"},
         ],
     },
+    miscellaneousExpenseAdditions: {
+        refs: [
+            {kind: "schedule", form: "CA (540)", part: "II", line: "22"},
+        ],
+    },
 } as const;

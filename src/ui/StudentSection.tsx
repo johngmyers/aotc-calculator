@@ -172,6 +172,8 @@ export function StudentSection({
     const [stateAgiSubtractions, setStateAgiSubtractions] = useState<number | undefined>(undefined);
     const stateMedicalExpenseAdditionsId = useId();
     const [stateMedicalExpenseAdditions, setStateMedicalExpenseAdditions] = useState<number | undefined>(undefined);
+    const stateMiscellaneousExpenseAdditionsId = useId();
+    const [stateMiscellaneousExpenseAdditions, setStateMiscellaneousExpenseAdditions] = useState<number | undefined>(undefined);
     const lastEmittedErrorResultRef = useRef<StudentSectionErrorResult | undefined>(undefined);
 
     useEffect(() => {
@@ -223,6 +225,8 @@ export function StudentSection({
                 medicalExpenses: (medicalExpenses ?? 0) +
                     (stateFilingStatus.ui.medicalExpenseAddition ?
                         (stateMedicalExpenseAdditions ?? 0) : 0),
+                miscellaneousExpenses: stateFilingStatus.ui.miscellaneousExpenseAdditions ?
+                    stateMiscellaneousExpenseAdditions ?? 0 : 0,
                 federalAgi: baseFederalGrossIncome.agi,
                 agi: baseFederalGrossIncome.agi + (stateAgiAdditions ?? 0) - (stateAgiSubtractions ?? 0),
             };
@@ -268,6 +272,7 @@ export function StudentSection({
         stateAgiAdditions,
         stateAgiSubtractions,
         stateMedicalExpenseAdditions,
+        stateMiscellaneousExpenseAdditions,
         onExpenseCostsChange,
     ]);
 
@@ -594,6 +599,18 @@ export function StudentSection({
                 />
                 {" "}
                 <HelpTooltip t={t} lineRefs={stateLineRevision.medicalExpenseAdditions}/>
+            </div>,
+            <div hidden={!stateFilingStatus.ui.miscellaneousExpenseAdditions}>
+                <label htmlFor={stateMiscellaneousExpenseAdditionsId}>{t("stateMiscellaneousExpensesLabel")}</label>
+                {" "}
+                <IntegerInput
+                    id={stateMiscellaneousExpenseAdditionsId}
+                    value={stateMiscellaneousExpenseAdditions}
+                    onValueChange={setStateMiscellaneousExpenseAdditions}
+                    t={t}
+                />
+                {" "}
+                <HelpTooltip t={t} lineRefs={stateLineRevision.miscellaneousExpenseAdditions}/>
             </div>,
         ],
     );

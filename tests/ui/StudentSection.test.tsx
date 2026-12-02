@@ -1182,4 +1182,46 @@ describe("StudentSection numeric line fields", () => {
             screen.queryByRole("textbox", {name: "Atestay additionsyay orfay edicalmay expensesyay"}),
         ).not.toBeInTheDocument();
     });
+
+    it("applies California state miscellaneous expenses only to state taxes", () => {
+        const pig = makePigLatinTranslator();
+        const onExpenseCostsChange = vi.fn();
+        render(
+            <StudentSection
+                {...DEFAULT_PROPS}
+                studentNumber={1}
+                hidden={false}
+                stayWithinVitaScope={false}
+                onNameChange={vi.fn()}
+                onExpenseCostsChange={onExpenseCostsChange}
+                t={pig}
+            />,
+        );
+
+        const miscellaneousExpenses = screen.getByRole("textbox", {
+            name: "Atestay iscellaneousmay expensesyay",
+        });
+        const miscellaneousExpensesContainer = miscellaneousExpenses.parentElement!.parentElement!;
+        fireEvent.focus(within(miscellaneousExpensesContainer).getByRole("button"));
+        expect(within(miscellaneousExpensesContainer).getByRole("tooltip")).toHaveTextContent(
+            "Eduleschay CA (540), Artpay II, inelay 22",
+        );
+
+        fireEvent.change(screen.getByLabelText("AGI-ay"), {target: {value: "50000"}});
+        const baselineCosts = onExpenseCostsChange.mock.calls.at(-1)?.[0] as StudentExpenseCost[] | undefined;
+        assertCalculatedCosts(baselineCosts);
+
+        fireEvent.change(miscellaneousExpenses, {target: {value: "20000"}});
+        const adjustedCosts = onExpenseCostsChange.mock.calls.at(-1)?.[0] as StudentExpenseCost[] | undefined;
+        assertCalculatedCosts(adjustedCosts);
+        expect(adjustedCosts[0].federalCost).toBe(baselineCosts[0].federalCost);
+        expect(adjustedCosts[0].stateCost).toBeLessThan(baselineCosts[0].stateCost);
+
+        fireEvent.change(screen.getByLabelText("Atestay ofyay esidenceray"), {
+            target: {value: "TX"},
+        });
+        expect(
+            screen.queryByRole("textbox", {name: "Atestay iscellaneousmay expensesyay"}),
+        ).not.toBeInTheDocument();
+    });
 });
