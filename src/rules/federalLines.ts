@@ -5,7 +5,9 @@ export type FederalLineKind = "form" | "schedule";
 export type FormLineRef = {
     kind: FederalLineKind
     form: string
+    part?: string
     line: string
+    column?: string
 }
 
 export type FormLineRefs = {

@@ -14,6 +14,7 @@ import {StateTaxRules, StateUiBehaviors} from "./state.js";
 // 3. Keep `until` values strictly monotonically increasing with no duplicate upper bounds.
 
 const CA_UI_BEHAVIORS_2026: StateUiBehaviors = {
+    medicalExpenseAddition: true,
 } as const;
 
 const CA_2026_SINGLE_MFS_BRACKETS: TaxBrackets = [

@@ -1140,4 +1140,46 @@ describe("StudentSection numeric line fields", () => {
         expect(baseCosts).toHaveLength(1);
         expect(baseCosts[0].qualifiedExpenses).toBe(4_500);
     });
+
+    it("applies California state medical expense additions and shows the Schedule CA reference only when enabled", () => {
+        const pig = makePigLatinTranslator();
+        const onExpenseCostsChange = vi.fn();
+        render(
+            <StudentSection
+                {...DEFAULT_PROPS}
+                studentNumber={1}
+                hidden={false}
+                stayWithinVitaScope={false}
+                onNameChange={vi.fn()}
+                onExpenseCostsChange={onExpenseCostsChange}
+                t={pig}
+            />,
+        );
+
+        const medicalExpenseAdditions = screen.getByRole("textbox", {
+            name: "Atestay additionsyay orfay edicalmay expensesyay",
+        });
+        const medicalExpenseAdditionsContainer = medicalExpenseAdditions.parentElement!.parentElement!;
+        fireEvent.focus(within(medicalExpenseAdditionsContainer).getByRole("button"));
+        expect(within(medicalExpenseAdditionsContainer).getByRole("tooltip")).toHaveTextContent(
+            "Eduleschay CA (540), Artpay II, inelay 4, olumncay C",
+        );
+
+        fireEvent.change(screen.getByLabelText("AGI-ay"), {target: {value: "50000"}});
+        const baselineCosts = onExpenseCostsChange.mock.calls.at(-1)?.[0] as StudentExpenseCost[] | undefined;
+        assertCalculatedCosts(baselineCosts);
+
+        fireEvent.change(medicalExpenseAdditions, {target: {value: "20000"}});
+        const adjustedCosts = onExpenseCostsChange.mock.calls.at(-1)?.[0] as StudentExpenseCost[] | undefined;
+        assertCalculatedCosts(adjustedCosts);
+        expect(adjustedCosts[0].federalCost).toBe(baselineCosts[0].federalCost);
+        expect(adjustedCosts[0].stateCost).toBeLessThan(baselineCosts[0].stateCost);
+
+        fireEvent.change(screen.getByLabelText("Atestay ofyay esidenceray"), {
+            target: {value: "TX"},
+        });
+        expect(
+            screen.queryByRole("textbox", {name: "Atestay additionsyay orfay edicalmay expensesyay"}),
+        ).not.toBeInTheDocument();
+    });
 });

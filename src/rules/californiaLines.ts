@@ -12,4 +12,9 @@ export const CALIFORNIA_LINE_REVISION_2026: StateLineRevision = {
             {kind: "form", form: "540A", line: "14g"},
         ],
     },
+    medicalExpenseAdditions: {
+        refs: [
+            {kind: "schedule", form: "CA (540)", part: "II", line: "4", column: "C"},
+        ],
+    },
 } as const;

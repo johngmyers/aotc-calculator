@@ -4,6 +4,7 @@ import {CaliforniaRules} from "./california.js";
 
 export interface StateUiBehaviors {
     noTax?: boolean;
+    medicalExpenseAddition?: boolean;
 }
 
 const BRACKETS_NO_TAX: TaxBrackets = [

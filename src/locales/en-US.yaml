@@ -50,7 +50,9 @@ federalLineKindForm: Form
 federalLineKindSchedule: Schedule
 federalLineListSeparator: ", "
 federalLineAdditiveSeparator: " + "
-federalLineReference: "{refKind} {refForm} line {refLine}"
+federalLinePart: ", Part {part},"
+federalLineColumn: ", column {column}"
+federalLineReference: "{refKind} {refForm}{refPart} line {refLine}{refColumn}"
 agiLabel: AGI
 earnedIncomeLabel: "Earned income (excluding scholarships not reported on W-2)"
 earnedIncomeTooltip: "As defined by the Standard Deduction Worksheet for Dependents, but excluding scholarships not reported on W-2"
@@ -94,6 +96,7 @@ chartXAxisLabel: "Student's qualified expenses"
 stateOfResidenceLabel: State of residence
 stateAgiAdditionsLabel: State AGI additions
 stateAgiSubtractionsLabel: State AGI subtractions
+stateMedicalExpenseAdditionsLabel: State additions for medical expenses
 stateNameAK: Alaska
 stateNameCA: California
 stateNameFL: Florida

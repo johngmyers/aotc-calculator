@@ -1,6 +1,7 @@
 import {cleanup, fireEvent, render, screen} from "@testing-library/react";
 import {afterEach, describe, expect, it} from "vitest";
 import {EN_US_BUNDLE, type MessageBundle, type MessageKey,} from "../../src/ui/i18n.js";
+import type {FormLineRefs} from "../../src/rules/federalLines.js";
 import {HelpTooltip} from "../../src/ui/HelpTooltip.js";
 import {makePigLatinTranslator} from "./pigLatin.js";
 
@@ -98,7 +99,7 @@ describe("HelpTooltip", () => {
 
     it("joins additive line references with federalLineAdditiveSeparator", () => {
         const pig = makePigLatinTranslator();
-        const lineRefs = {
+        const lineRefs: FormLineRefs = {
             additive: true,
             refs: [
                 {kind: "schedule" as const, form: "A", line: "10"},
@@ -115,7 +116,9 @@ describe("HelpTooltip", () => {
                 pig("federalLineReference", {
                     refKind: pig("federalLineKindSchedule"),
                     refForm: ref.form,
+                    refPart: ref.part === undefined ? "" : pig("federalLinePart", {part: ref.part}),
                     refLine: ref.line,
+                    refColumn: ref.column === undefined ? "" : pig("federalLineColumn", {column: ref.column}),
                 }),
             )
             .join(pig("federalLineAdditiveSeparator"));
@@ -162,6 +165,22 @@ describe("HelpTooltip", () => {
 
         render(<HelpTooltip t={pig} lineRefs={{refs: []}}/>);
         expect(screen.queryByRole("button")).toBeNull();
+    });
+
+    it("localizes part and column fields in form line references", () => {
+        const pig = makePigLatinTranslator();
+        const lineRefs = {
+            refs: [
+                {kind: "schedule" as const, form: "CA (540)", part: "II", line: "4", column: "C"},
+            ],
+        };
+
+        render(<HelpTooltip t={pig} lineRefs={lineRefs}/>);
+        fireEvent.focus(screen.getByRole("button"));
+
+        expect(screen.getByRole("tooltip")).toHaveTextContent(
+            "Eduleschay CA (540), Artpay II, inelay 4, olumncay C",
+        );
     });
 })
 

@@ -28,7 +28,9 @@ function resolveTooltipText(t: Translator, props: HelpTooltipProps): string | un
             return t("federalLineReference", {
                 refKind: t(kindKey),
                 refForm: lineRef.form,
+                refPart: lineRef.part === undefined ? "" : t("federalLinePart", {part: lineRef.part}),
                 refLine: lineRef.line,
+                refColumn: lineRef.column === undefined ? "" : t("federalLineColumn", {column: lineRef.column}),
             });
         }).join(separator);
     }

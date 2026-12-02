@@ -6,6 +6,7 @@ import type {State} from "./state.js";
 export type StateLineRevision = {
     agiAdditions?: FormLineRefs;
     agiSubtractions?: FormLineRefs;
+    medicalExpenseAdditions?: FormLineRefs;
 }
 
 export const NO_TAX_LINE_REVISION: StateLineRevision = {};
