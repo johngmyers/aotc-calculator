@@ -17,6 +17,8 @@ const CA_UI_BEHAVIORS_2026: StateUiBehaviors = {
     medicalExpenseAddition: true,
     miscellaneousExpenseAdditions: true,
     saltSubtractions: true,
+    otherItemizedExpenseAdditions: true,
+    otherItemizedExpenseSubtractions: true,
 } as const;
 
 const CA_2026_SINGLE_MFS_BRACKETS: TaxBrackets = [

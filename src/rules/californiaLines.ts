@@ -23,4 +23,20 @@ export const CALIFORNIA_LINE_REVISION_2026: StateLineRevision = {
             {kind: "schedule", form: "CA (540)", part: "II", line: "5a", column: "B"},
         ],
     },
+    otherItemizedExpenseAdditions: {
+        additive: true,
+        refs: [
+            {kind: "schedule", form: "CA (540)", part: "II", line: "10", column: "C"},
+            {kind: "schedule", form: "CA (540)", part: "II", line: "15", column: "C"},
+            {kind: "schedule", form: "CA (540)", part: "II", line: "16", column: "C"},
+        ],
+    },
+    otherItemizedExpenseSubtractions: {
+        additive: true,
+        refs: [
+            {kind: "schedule", form: "CA (540)", part: "II", line: "10", column: "B"},
+            {kind: "schedule", form: "CA (540)", part: "II", line: "15", column: "B"},
+            {kind: "schedule", form: "CA (540)", part: "II", line: "16", column: "B"},
+        ],
+    },
 } as const;

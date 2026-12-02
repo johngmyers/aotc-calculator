@@ -109,4 +109,6 @@ stateAgiSubtractionsLabel: State AGI subtractions
 stateMedicalExpenseAdditionsLabel: State additions for medical expenses
 stateMiscellaneousExpensesLabel: State miscellaneous expenses
 stateSaltSubtractionsLabel: State subtractions for state and local taxes
+stateOtherItemizedExpenseAdditionsLabel: State additions for interest, casualty losses, and other itemized deductions
+stateOtherItemizedExpenseSubtractionsLabel: State subtractions for interest, casualty losses, and other itemized deductions
 californiaMedicalExpenseAdditionsTooltip: Federal-tax-free HSA disbursements used to reimburse a qualified medical expense paid during the same tax year

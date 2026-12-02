@@ -9,6 +9,8 @@ export type StateLineRevision = {
     medicalExpenseAdditions?: FormLineRefs;
     miscellaneousExpenseAdditions?: FormLineRefs;
     saltSubtractions?: FormLineRefs;
+    otherItemizedExpenseAdditions?: FormLineRefs;
+    otherItemizedExpenseSubtractions?: FormLineRefs;
 }
 
 export const NO_TAX_LINE_REVISION: StateLineRevision = {};

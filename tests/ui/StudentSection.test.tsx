@@ -1270,4 +1270,75 @@ describe("StudentSection numeric line fields", () => {
             }),
         ).not.toBeInTheDocument();
     });
+
+    it("applies California other itemized deduction additions and subtractions only to state taxes", () => {
+        const pig = makePigLatinTranslator();
+        const onExpenseCostsChange = vi.fn();
+        render(
+            <StudentSection
+                {...DEFAULT_PROPS}
+                studentNumber={1}
+                hidden={false}
+                stayWithinVitaScope={false}
+                onNameChange={vi.fn()}
+                onExpenseCostsChange={onExpenseCostsChange}
+                t={pig}
+            />,
+        );
+
+        const additions = screen.getByRole("textbox", {
+            name: "Atestay additionsyay orfay interestyay, asualtycay osseslay, andyay otheryay itemizedyay eductionsday",
+        });
+        const subtractions = screen.getByRole("textbox", {
+            name: "Atestay ubtractionssay orfay interestyay, asualtycay osseslay, andyay otheryay itemizedyay eductionsday",
+        });
+        const expectedLineRefs =
+            "Eduleschay CA (540), Artpay II, inelay 10, olumncay C + " +
+            "Eduleschay CA (540), Artpay II, inelay 15, olumncay C + " +
+            "Eduleschay CA (540), Artpay II, inelay 16, olumncay C";
+        const additionsContainer = additions.parentElement!.parentElement!;
+        fireEvent.focus(within(additionsContainer).getByRole("button"));
+        expect(within(additionsContainer).getByRole("tooltip")).toHaveTextContent(expectedLineRefs);
+
+        const expectedSubtractionLineRefs =
+            "Eduleschay CA (540), Artpay II, inelay 10, olumncay B + " +
+            "Eduleschay CA (540), Artpay II, inelay 15, olumncay B + " +
+            "Eduleschay CA (540), Artpay II, inelay 16, olumncay B";
+        const subtractionsContainer = subtractions.parentElement!.parentElement!;
+        fireEvent.focus(within(subtractionsContainer).getByRole("button"));
+        expect(within(subtractionsContainer).getByRole("tooltip")).toHaveTextContent(expectedSubtractionLineRefs);
+
+        fireEvent.change(screen.getByLabelText("AGI-ay"), {target: {value: "50000"}});
+        fireEvent.change(screen.getByLabelText("Interestyay, asualtycay osseslay, andyay otheryay itemizedyay eductionsday"), {
+            target: {value: "10000"},
+        });
+        const baselineCosts = onExpenseCostsChange.mock.calls.at(-1)?.[0] as StudentExpenseCost[] | undefined;
+        assertCalculatedCosts(baselineCosts);
+
+        fireEvent.change(additions, {target: {value: "5000"}});
+        const adjustedCosts = onExpenseCostsChange.mock.calls.at(-1)?.[0] as StudentExpenseCost[] | undefined;
+        assertCalculatedCosts(adjustedCosts);
+        expect(adjustedCosts[0].federalCost).toBe(baselineCosts[0].federalCost);
+        expect(adjustedCosts[0].stateCost).toBeLessThan(baselineCosts[0].stateCost);
+
+        fireEvent.change(subtractions, {target: {value: "2000"}});
+        const furtherAdjustedCosts = onExpenseCostsChange.mock.calls.at(-1)?.[0] as StudentExpenseCost[] | undefined;
+        assertCalculatedCosts(furtherAdjustedCosts);
+        expect(furtherAdjustedCosts[0].federalCost).toBe(baselineCosts[0].federalCost);
+        expect(furtherAdjustedCosts[0].stateCost).toBeGreaterThan(adjustedCosts[0].stateCost);
+
+        fireEvent.change(screen.getByLabelText("Atestay ofyay esidenceray"), {
+            target: {value: "TX"},
+        });
+        expect(
+            screen.queryByRole("textbox", {
+                name: "Atestay additionsyay orfay interestyay, asualtycay osseslay, andyay otheryay itemizedyay eductionsday",
+            }),
+        ).not.toBeInTheDocument();
+        expect(
+            screen.queryByRole("textbox", {
+                name: "Atestay ubtractionssay orfay interestyay, asualtycay osseslay, andyay otheryay itemizedyay eductionsday",
+            }),
+        ).not.toBeInTheDocument();
+    });
 });

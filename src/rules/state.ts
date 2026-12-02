@@ -7,6 +7,8 @@ export interface StateUiBehaviors {
     medicalExpenseAddition?: boolean;
     miscellaneousExpenseAdditions?: boolean;
     saltSubtractions?: boolean;
+    otherItemizedExpenseAdditions?: boolean;
+    otherItemizedExpenseSubtractions?: boolean;
 }
 
 const BRACKETS_NO_TAX: TaxBrackets = [

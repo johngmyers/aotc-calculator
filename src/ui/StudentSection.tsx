@@ -176,6 +176,10 @@ export function StudentSection({
     const [stateMiscellaneousExpenseAdditions, setStateMiscellaneousExpenseAdditions] = useState<number | undefined>(undefined);
     const stateSaltSubtractionsId = useId();
     const [stateSaltSubtractions, setStateSaltSubtractions] = useState<number | undefined>(undefined);
+    const stateOtherItemizedExpenseAdditionsId = useId();
+    const [stateOtherItemizedExpenseAdditions, setStateOtherItemizedExpenseAdditions] = useState<number | undefined>(undefined);
+    const stateOtherItemizedExpenseSubtractionsId = useId();
+    const [stateOtherItemizedExpenseSubtractions, setStateOtherItemizedExpenseSubtractions] = useState<number | undefined>(undefined);
     const lastEmittedErrorResultRef = useRef<StudentSectionErrorResult | undefined>(undefined);
 
     useEffect(() => {
@@ -232,6 +236,12 @@ export function StudentSection({
                 salt: stateFilingStatus.ui.saltSubtractions
                     ? Math.max(0, (baseFederalGrossIncome.salt ?? 0) - (stateSaltSubtractions ?? 0))
                     : baseFederalGrossIncome.salt,
+                otherItemizedExpenses: Math.max(
+                    0,
+                    (baseFederalGrossIncome.otherItemizedExpenses ?? 0) +
+                    (stateFilingStatus.ui.otherItemizedExpenseAdditions ? stateOtherItemizedExpenseAdditions ?? 0 : 0) -
+                    (stateFilingStatus.ui.otherItemizedExpenseSubtractions ? stateOtherItemizedExpenseSubtractions ?? 0 : 0),
+                ),
                 federalAgi: baseFederalGrossIncome.agi,
                 agi: baseFederalGrossIncome.agi + (stateAgiAdditions ?? 0) - (stateAgiSubtractions ?? 0),
             };
@@ -279,6 +289,8 @@ export function StudentSection({
         stateMedicalExpenseAdditions,
         stateMiscellaneousExpenseAdditions,
         stateSaltSubtractions,
+        stateOtherItemizedExpenseAdditions,
+        stateOtherItemizedExpenseSubtractions,
         onExpenseCostsChange,
     ]);
 
@@ -629,6 +641,32 @@ export function StudentSection({
                 />
                 {" "}
                 <HelpTooltip t={t} lineRefs={stateLineRevision.saltSubtractions}/>
+            </div>,
+            <div hidden={!stateFilingStatus.ui.otherItemizedExpenseAdditions}>
+                <label
+                    htmlFor={stateOtherItemizedExpenseAdditionsId}>{t("stateOtherItemizedExpenseAdditionsLabel")}</label>
+                {" "}
+                <IntegerInput
+                    id={stateOtherItemizedExpenseAdditionsId}
+                    value={stateOtherItemizedExpenseAdditions}
+                    onValueChange={setStateOtherItemizedExpenseAdditions}
+                    t={t}
+                />
+                {" "}
+                <HelpTooltip t={t} lineRefs={stateLineRevision.otherItemizedExpenseAdditions}/>
+            </div>,
+            <div hidden={!stateFilingStatus.ui.otherItemizedExpenseSubtractions}>
+                <label
+                    htmlFor={stateOtherItemizedExpenseSubtractionsId}>{t("stateOtherItemizedExpenseSubtractionsLabel")}</label>
+                {" "}
+                <IntegerInput
+                    id={stateOtherItemizedExpenseSubtractionsId}
+                    value={stateOtherItemizedExpenseSubtractions}
+                    onValueChange={setStateOtherItemizedExpenseSubtractions}
+                    t={t}
+                />
+                {" "}
+                <HelpTooltip t={t} lineRefs={stateLineRevision.otherItemizedExpenseSubtractions}/>
             </div>,
         ],
     );
