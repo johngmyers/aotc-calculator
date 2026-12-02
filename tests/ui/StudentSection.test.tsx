@@ -756,7 +756,7 @@ describe("StudentSection", () => {
             | Array<{ federalCost: number; stateCost: number }>
             | undefined;
         expect(latestCosts).toBeDefined();
-        expect(latestCosts![0]).toMatchObject({federalCost: 5590, stateCost: 5374});
+        expect(latestCosts![0]).toMatchObject({federalCost: 5590, stateCost: 1494});
     });
 
     it("does not offer QSS or MFJ as dependent filing statuses", () => {
@@ -1340,5 +1340,103 @@ describe("StudentSection numeric line fields", () => {
                 name: "Atestay ubtractionssay orfay interestyay, asualtycay osseslay, andyay otheryay itemizedyay eductionsday",
             }),
         ).not.toBeInTheDocument();
+    });
+
+    it("shows state kiddie-tax parent taxable income only when required", () => {
+        const pig = makePigLatinTranslator();
+        const props = {
+            ...DEFAULT_PROPS,
+            studentNumber: 1,
+            hidden: false,
+            onNameChange: vi.fn(),
+            t: pig,
+        };
+        const label = "Axabletay incomeyay ofyay iddiekay-axtay-applicableyay arentpay, asyay efinedday ybay ethay udentstay'say atestay";
+        const {rerender} = render(
+            <StudentSection {...props} stayWithinVitaScope={false}/>,
+        );
+
+        expect(screen.getByRole("textbox", {name: label})).toBeInTheDocument();
+
+        fireEvent.click(screen.getByRole("radio", {name: "24 oryay olderyay"}));
+        expect(screen.queryByRole("textbox", {name: label})).not.toBeInTheDocument();
+
+        fireEvent.click(screen.getByRole("radio", {name: "19-23"}));
+        expect(screen.getByRole("textbox", {name: label})).toBeInTheDocument();
+
+        rerender(<StudentSection {...props} stayWithinVitaScope={true}/>);
+        expect(screen.queryByRole("textbox", {name: label})).not.toBeInTheDocument();
+
+        rerender(<StudentSection {...props} stayWithinVitaScope={false}/>);
+        fireEvent.change(screen.getByLabelText("Atestay ofyay esidenceray"), {
+            target: {value: "TX"},
+        });
+        expect(screen.queryByRole("textbox", {name: label})).not.toBeInTheDocument();
+    });
+
+    it("uses the student's state and applicable parent's filing status for state kiddie tax", () => {
+        const pig = makePigLatinTranslator();
+        const onExpenseCostsChange = vi.fn();
+        render(
+            <StudentSection
+                {...DEFAULT_PROPS}
+                studentNumber={1}
+                hidden={false}
+                stayWithinVitaScope={false}
+                onNameChange={vi.fn()}
+                onExpenseCostsChange={onExpenseCostsChange}
+                t={pig}
+            />,
+        );
+
+        fireEvent.change(screen.getByLabelText("AGI-ay"), {target: {value: "50000"}});
+        fireEvent.change(screen.getByLabelText("Axabletay incomeyay ofyay Ormfay 8615 (Iddiekay Axtay) applicableyay arentpay"), {
+            target: {value: "20000"},
+        });
+        const zeroStateParentCosts = onExpenseCostsChange.mock.calls.at(-1)?.[0] as StudentExpenseCost[] | undefined;
+        assertCalculatedCosts(zeroStateParentCosts);
+        const stateParentIncome = screen.getByRole("textbox", {
+            name: "Axabletay incomeyay ofyay iddiekay-axtay-applicableyay arentpay, asyay efinedday ybay ethay udentstay'say atestay",
+        });
+
+        fireEvent.change(stateParentIncome, {target: {value: "100000"}});
+        const highStateParentCosts = onExpenseCostsChange.mock.calls.at(-1)?.[0] as StudentExpenseCost[] | undefined;
+        assertCalculatedCosts(highStateParentCosts);
+        expect(highStateParentCosts[0].federalCost).toBe(zeroStateParentCosts[0].federalCost);
+        expect(highStateParentCosts[0].stateCost).toBeGreaterThan(zeroStateParentCosts[0].stateCost);
+
+        fireEvent.change(stateParentIncome, {target: {value: "20000"}});
+        const jointParentCosts = onExpenseCostsChange.mock.calls.at(-1)?.[0] as StudentExpenseCost[] | undefined;
+        assertCalculatedCosts(jointParentCosts);
+
+        fireEvent.change(screen.getByLabelText("Ilingfay atusstay ofyay Ormfay 8615 (Iddiekay Axtay) applicableyay arentpay"), {
+            target: {value: "single"},
+        });
+        const singleParentCosts = onExpenseCostsChange.mock.calls.at(-1)?.[0] as StudentExpenseCost[] | undefined;
+        assertCalculatedCosts(singleParentCosts);
+
+        expect(singleParentCosts[0].stateCost).toBeGreaterThan(jointParentCosts[0].stateCost);
+    });
+
+    it("shows the California kiddie-tax parent-income form reference in a tooltip", () => {
+        const pig = makePigLatinTranslator();
+        render(
+            <StudentSection
+                {...DEFAULT_PROPS}
+                studentNumber={1}
+                hidden={false}
+                stayWithinVitaScope={false}
+                onNameChange={vi.fn()}
+                t={pig}
+            />,
+        );
+
+        const parentIncome = screen.getByRole("textbox", {
+            name: "Axabletay incomeyay ofyay iddiekay-axtay-applicableyay arentpay, asyay efinedday ybay ethay udentstay'say atestay",
+        });
+        const container = parentIncome.parentElement!.parentElement!;
+        fireEvent.focus(within(container).getByRole("button"));
+
+        expect(within(container).getByRole("tooltip")).toHaveTextContent("Ormfay FTB 3800, Artpay II, inelay 6");
     });
 });

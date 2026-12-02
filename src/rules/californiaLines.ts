@@ -39,4 +39,9 @@ export const CALIFORNIA_LINE_REVISION_2026: StateLineRevision = {
             {kind: "schedule", form: "CA (540)", part: "II", line: "16", column: "B"},
         ],
     },
+    parentTaxableIncome: {
+        refs: [
+            {kind: "form", form: "FTB 3800", part: "II", line: "6"},
+        ],
+    },
 } as const;

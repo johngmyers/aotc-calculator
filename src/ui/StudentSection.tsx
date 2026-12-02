@@ -180,6 +180,8 @@ export function StudentSection({
     const [stateOtherItemizedExpenseAdditions, setStateOtherItemizedExpenseAdditions] = useState<number | undefined>(undefined);
     const stateOtherItemizedExpenseSubtractionsId = useId();
     const [stateOtherItemizedExpenseSubtractions, setStateOtherItemizedExpenseSubtractions] = useState<number | undefined>(undefined);
+    const stateParentTaxableIncomeId = useId();
+    const [stateParentTaxableIncome, setStateParentTaxableIncome] = useState<number | undefined>(undefined);
     const lastEmittedErrorResultRef = useRef<StudentSectionErrorResult | undefined>(undefined);
 
     useEffect(() => {
@@ -209,6 +211,13 @@ export function StudentSection({
                     ltcg: parentLtcg ?? 0,
                 },
                 rules: FederalRules[taxYear as FederalTaxYear]?.[parentFilingStatus],
+            } : undefined;
+            const stateParent = subjectToKiddieTax && stateFilingStatus.kiddieTax ? {
+                income: {
+                    taxableIncome: stateParentTaxableIncome ?? 0,
+                    ltcg: parentLtcg ?? 0,
+                },
+                rules: StateRules[taxYear]?.[stateOfResidence]?.[parentFilingStatus]!,
             } : undefined;
             const baseFederalGrossIncome = {
                 claimedAsDependent: true,
@@ -244,6 +253,7 @@ export function StudentSection({
                 ),
                 federalAgi: baseFederalGrossIncome.agi,
                 agi: baseFederalGrossIncome.agi + (stateAgiAdditions ?? 0) - (stateAgiSubtractions ?? 0),
+                parent: stateParent,
             };
             return computeStudentExpenseCosts({
                 taxYear,
@@ -271,6 +281,7 @@ export function StudentSection({
         parentFilingStatus,
         parentTaxableIncome,
         parentLtcg,
+        stateParentTaxableIncome,
         directlyConnectedItemizedDeductions,
         agi,
         earnedIncome,
@@ -284,6 +295,7 @@ export function StudentSection({
         salt,
         otherItemizedExpenses,
         stateFilingStatus,
+        stateOfResidence,
         stateAgiAdditions,
         stateAgiSubtractions,
         stateMedicalExpenseAdditions,
@@ -581,6 +593,23 @@ export function StudentSection({
                     onValueChange={setStateOfResidence}
                     t={t}
                 />
+            </div>,
+            <div
+                key="state-parent-ti"
+                hidden={!stateFilingStatus.kiddieTax || !subjectToKiddieTax || stayWithinVitaScope}
+            >
+                <label htmlFor={stateParentTaxableIncomeId}>{t("stateParentTaxableIncomeLabel")}</label>
+                <span className="required-indicator" aria-hidden="true">*</span>
+                {" "}
+                <IntegerInput
+                    id={stateParentTaxableIncomeId}
+                    value={stateParentTaxableIncome}
+                    onValueChange={setStateParentTaxableIncome}
+                    t={t}
+                    validator={valueRequired}
+                />
+                {" "}
+                <HelpTooltip t={t} lineRefs={stateLineRevision.parentTaxableIncome}/>
             </div>,
             <div hidden={stateFilingStatus.ui.noTax === true}>
                 <label htmlFor={stateAgiAdditionsId}>{t("stateAgiAdditionsLabel")}</label>

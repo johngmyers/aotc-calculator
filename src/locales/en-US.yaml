@@ -114,4 +114,5 @@ stateMiscellaneousExpensesLabel: State miscellaneous expenses
 stateSaltSubtractionsLabel: State subtractions for state and local taxes
 stateOtherItemizedExpenseAdditionsLabel: State additions for interest, casualty losses, and other itemized deductions
 stateOtherItemizedExpenseSubtractionsLabel: State subtractions for interest, casualty losses, and other itemized deductions
+stateParentTaxableIncomeLabel: Taxable income of kiddie-tax-applicable parent, as defined by the student's state
 californiaMedicalExpenseAdditionsTooltip: Federal-tax-free HSA disbursements used to reimburse a qualified medical expense paid during the same tax year

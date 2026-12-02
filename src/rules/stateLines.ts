@@ -11,6 +11,7 @@ export type StateLineRevision = {
     saltSubtractions?: FormLineRefs;
     otherItemizedExpenseAdditions?: FormLineRefs;
     otherItemizedExpenseSubtractions?: FormLineRefs;
+    parentTaxableIncome?: FormLineRefs;
 }
 
 export const NO_TAX_LINE_REVISION: StateLineRevision = {};
