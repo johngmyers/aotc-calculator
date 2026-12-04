@@ -1,5 +1,6 @@
 import {TaxError} from "./calculateTaxes.js";
-import {AotcInput, calculateAotc, FederalTaxRules} from "./calculateAotc.js";
+import {AotcInput, calculateAotc} from "./calculateAotc.js";
+import type {FederalTaxRules} from "./calculateTaxes.js";
 
 export type StudentExpenseCost = { qualifiedExpenses: number } & (TaxError | {
     federalCost: number

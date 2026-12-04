@@ -1,5 +1,6 @@
 import {useEffect, useId, useMemo, useRef} from "react";
-import {type AotcInput, calculateAotc, type FederalTaxRules} from "../calc/calculateAotc.js";
+import {type AotcInput, calculateAotc} from "../calc/calculateAotc.js";
+import type {FederalTaxRules} from "../calc/calculateTaxes.js";
 import {optimizeAotc, type StudentExpenseCost} from "../calc/optimizeAotc.js";
 import {formatWholeDollars} from "./formatWholeDollars.js";
 import type {Translator} from "./i18n.js";

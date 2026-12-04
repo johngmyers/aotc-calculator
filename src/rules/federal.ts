@@ -1,5 +1,6 @@
-import type {AotcRules, FederalTaxRules} from "../calc/calculateAotc.js";
-import type {TaxBrackets, TaxRules} from "../calc/calculateTaxes.js";
+import type {AotcRules} from "../calc/calculateAotc.js";
+import type {LlcRules} from "../calc/calculateLlc.js";
+import type {FederalTaxRules, TaxBrackets, TaxRules} from "../calc/calculateTaxes.js";
 
 export type FilingStatus = "single" | "mfj" | "qss" | "mfs" | "hoh";
 export type FederalTaxYear = 2026 | 2027;
@@ -37,6 +38,31 @@ const AOTC_RULES_BY_STATUS_2009: Partial<Record<FilingStatus, AotcRules>> = {
     hoh: AOTC_RULES_2009_SINGLE,
     mfj: AOTC_RULES_2009_JOINT,
     qss: AOTC_RULES_2009_JOINT,
+} as const;
+
+const LLC_RULES_2021_SINGLE: LlcRules = {
+    qualifiedExpenseCap: 10000,
+    creditRate: 0.2,
+    phaseoutStart: 80000,
+    phaseoutRange: 10000,
+} as const;
+
+const LLC_RULES_2021_JOINT: LlcRules = {
+    qualifiedExpenseCap: 10000,
+    creditRate: 0.2,
+    phaseoutStart: 160000,
+    phaseoutRange: 20000,
+} as const;
+
+/**
+ * Data lookup for LLC rules by filing status. `mfs` is omitted because married
+ * filing separately is ineligible for education credits under IRC § 25A(g)(6).
+ */
+const LLC_RULES_BY_STATUS_2021: Partial<Record<FilingStatus, LlcRules>> = {
+    single: LLC_RULES_2021_SINGLE,
+    hoh: LLC_RULES_2021_SINGLE,
+    mfj: LLC_RULES_2021_JOINT,
+    qss: LLC_RULES_2021_JOINT,
 } as const;
 
 // 2026 Ordinary Brackets & Standard Deductions (Rev. Proc. 2025-32)
@@ -258,6 +284,7 @@ const NON_ITEMIZER_CASH_CHARITABLE_CAP_BY_STATUS_2026: Record<FilingStatus, numb
 
 interface YearSharedConfig {
     aotcByStatus: Partial<Record<FilingStatus, AotcRules>>;
+    llcByStatus: Partial<Record<FilingStatus, LlcRules>>;
     capitalGainsBracketsByStatus: Record<FilingStatus, TaxBrackets>;
     standardDeductionBlindAddonByStatus: Record<FilingStatus, number>;
     standardDeductionSeniorAddonByStatus: Record<FilingStatus, number>;
@@ -273,6 +300,7 @@ interface YearSharedConfig {
 const YEAR_SHARED_CONFIG: Record<FederalTaxYear, YearSharedConfig> = {
     2026: {
         aotcByStatus: AOTC_RULES_BY_STATUS_2009,
+        llcByStatus: LLC_RULES_BY_STATUS_2021,
         capitalGainsBracketsByStatus: LTCG_BRACKETS_2026,
         standardDeductionBlindAddonByStatus: STANDARD_DEDUCTION_ADDON_2026,
         standardDeductionSeniorAddonByStatus: STANDARD_DEDUCTION_ADDON_2026,
@@ -285,6 +313,7 @@ const YEAR_SHARED_CONFIG: Record<FederalTaxYear, YearSharedConfig> = {
     },
     2027: {
         aotcByStatus: AOTC_RULES_BY_STATUS_2009,
+        llcByStatus: LLC_RULES_BY_STATUS_2021,
         capitalGainsBracketsByStatus: LTCG_BRACKETS_2027,
         standardDeductionBlindAddonByStatus: STANDARD_DEDUCTION_ADDON_2027,
         standardDeductionSeniorAddonByStatus: STANDARD_DEDUCTION_ADDON_2027,
@@ -307,6 +336,7 @@ function buildYearRules(
     const entries = statuses.map((status) => {
         const rules: FederalTaxRules = {
             aotc: shared.aotcByStatus[status],
+            llc: shared.llcByStatus[status],
             brackets: bracketsByStatus[status],
             capitalGainsBrackets: shared.capitalGainsBracketsByStatus[status],
             standardDeduction: standardDeductionByStatus[status],

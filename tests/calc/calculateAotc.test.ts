@@ -1,6 +1,8 @@
 import {describe, expect, it} from 'vitest';
 // @ts-ignore
-import {calculateAotc, FederalTaxRules} from "../../src/calc/calculateAotc";
+import {calculateAotc} from "../../src/calc/calculateAotc";
+// @ts-ignore
+import {FederalTaxRules} from "../../src/calc/calculateTaxes";
 
 describe("calculateAotc", () => {
     const rules: FederalTaxRules = {

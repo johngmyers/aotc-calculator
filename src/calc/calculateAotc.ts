@@ -1,4 +1,4 @@
-import {TaxRules} from "./calculateTaxes.js";
+import type {FederalTaxRules} from "./calculateTaxes.js";
 import {round} from "./round.js";
 
 export interface AotcRules {
@@ -8,10 +8,6 @@ export interface AotcRules {
     phaseoutStart: number            // 80000 (Single/HOH) / 160000 (MFJ)
     phaseoutRange: number            // 10000 (Single/HOH) /  20000 (MFJ)
     refundableRate: number           // 0.4
-}
-
-export interface FederalTaxRules extends TaxRules {
-    aotc?: AotcRules
 }
 
 export interface AotcStudentInput {

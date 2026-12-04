@@ -1,4 +1,6 @@
 import {round} from "./round.js";
+import type {AotcRules} from "./calculateAotc.js";
+import type {LlcRules} from "./calculateLlc.js";
 
 export interface ExemptionPhaseoutRules {
     usesFederalAgi?: boolean
@@ -46,6 +48,11 @@ export interface TaxRules {
         unearnedIncomeThreshold: number
         itemizedBase: number
     }
+}
+
+export interface FederalTaxRules extends TaxRules {
+    aotc?: AotcRules
+    llc?: LlcRules
 }
 
 export interface ParentIncome {
