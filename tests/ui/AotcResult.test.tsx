@@ -45,7 +45,7 @@ describe("AotcResult", () => {
         const items = within(section).getAllByRole("listitem");
         expect(items).toHaveLength(1);
         expect(items[0].textContent).toContain("Honoria");
-        expect(items[0].textContent).toContain("Ualifiedqay expensesyay");
+        expect(items[0].textContent).toContain("Ualifiedqay AOTC-ay expensesyay");
         expect(items[0].textContent).toContain("$2,000");
         expect(items[0].textContent).toContain("Incrementalyay ostcay");
         expect(items[0].textContent).toContain("$200");
@@ -189,7 +189,7 @@ describe("AotcResult", () => {
         const section = screen.getByRole("region", {name: "Esultsray"});
         const item = within(section).getByRole("listitem");
         expect(item.textContent).toContain("Honoria");
-        expect(item.textContent).toContain("Ualifiedqay expensesyay $1,000");
+        expect(item.textContent).toContain("Ualifiedqay AOTC-ay expensesyay $1,000");
         expect(item.textContent).toContain("Incrementalyay ostcay $100");
 
         const heading = within(section).getByRole("heading", {level: 3, name: "Honoria"});
@@ -303,7 +303,7 @@ describe("AotcResult", () => {
         const section = screen.getByRole("region", {name: "Esultsray"});
         const item = within(section).getByRole("listitem");
         expect(item.textContent).toContain("Honoria");
-        expect(item.textContent).toContain("Ualifiedqay expensesyay $0");
+        expect(item.textContent).toContain("Ualifiedqay AOTC-ay expensesyay $0");
         expect(item.textContent).toContain("Incrementalyay ostcay $0");
         expect(section.textContent).toContain("Usableyay AOTC-ay: $0");
         expect(section.textContent).toContain("Otaltay incrementalyay ostcay: $0");

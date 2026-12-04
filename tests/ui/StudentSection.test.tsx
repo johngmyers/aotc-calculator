@@ -606,7 +606,7 @@ describe("StudentSection", () => {
             target: {value: "8000"},
         });
         fireEvent.change(
-            screen.getByLabelText("Iftableshay axtay-eefray olarshipsschay"),
+            screen.getByLabelText("Axtay-eefray olarshipsschay iftableshay otay AOTC-ay-ualifiedqay expensesyay"),
             {target: {value: "1000"}},
         );
 
@@ -782,13 +782,13 @@ const NUMERIC_LINE_FIELDS: readonly NumericLineFieldSpec[] = [
     },
     {
         lineKey: "studentMinimumEducationExpenses",
-        pigLatinLabel: "Ualifiedqay educationyay expensesyay",
+        pigLatinLabel: "AOTC-ay-ualifiedqay educationyay expensesyay",
         pigLatinTooltip: "Otnay overedcay ybay axtay-eefray olarshipsschay eforebay iftingshay anyyay axtay-eefray olarshipsschay",
     },
     {
         lineKey: "studentOptionalTaxableScholarships",
-        pigLatinLabel: "Iftableshay axtay-eefray olarshipsschay",
-        pigLatinTooltip: "Aximummay axtay-eefray olarshipsschay ichwhay ancay ebay appliedyay otay ualifiedqay educationyay expensesyay",
+        pigLatinLabel: "Axtay-eefray olarshipsschay iftableshay otay AOTC-ay-ualifiedqay expensesyay",
+        pigLatinTooltip: "Aximummay axtay-eefray olarshipsschay ichwhay ancay ebay appliedyay otay AOTC-ay-ualifiedqay educationyay expensesyay",
     },
     {
         lineKey: "cashGiftsToPublicCharities",
@@ -1059,10 +1059,10 @@ describe("StudentSection numeric line fields", () => {
         );
 
         fireEvent.change(screen.getByLabelText("AGI-ay"), {target: {value: "20000"}});
-        fireEvent.change(screen.getByLabelText("Ualifiedqay educationyay expensesyay"), {
+        fireEvent.change(screen.getByLabelText("AOTC-ay-ualifiedqay educationyay expensesyay"), {
             target: {value: "3500"},
         });
-        fireEvent.change(screen.getByLabelText("Iftableshay axtay-eefray olarshipsschay"), {
+        fireEvent.change(screen.getByLabelText("Axtay-eefray olarshipsschay iftableshay otay AOTC-ay-ualifiedqay expensesyay"), {
             target: {value: "1000"},
         });
 
@@ -1071,7 +1071,7 @@ describe("StudentSection numeric line fields", () => {
         expect(cappedCosts[0].aotcQualifiedExpenses).toBe(3_500);
         expect(cappedCosts.at(-1)?.aotcQualifiedExpenses).toBe(4_000);
 
-        fireEvent.change(screen.getByLabelText("Ualifiedqay educationyay expensesyay"), {
+        fireEvent.change(screen.getByLabelText("AOTC-ay-ualifiedqay educationyay expensesyay"), {
             target: {value: "4500"},
         });
         const baseCosts = onExpenseCostsChange.mock.calls.at(-1)?.[0] as StudentExpenseCost[];

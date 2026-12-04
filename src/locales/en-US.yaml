@@ -65,7 +65,7 @@ valueIsRequired: Value is required
 taxBeforeNonrefundableCreditsLabel: Tax before nonrefundable credits
 nonrefundableCreditsLabel: Nonrefundable credits (other than AOTC)
 resultsSectionTitle: Results
-resultsQualifiedExpenses: Qualified expenses
+resultsAotcQualifiedExpenses: Qualified AOTC expenses
 resultsIncrementalCost: Incremental cost
 resultsUsableAotc: Usable AOTC
 resultsUnusableCredits: Unusable nonrefundable credits
@@ -83,10 +83,10 @@ studentDirectlyConnectedItemizedDeductionsLabel: Directly-connected itemized ded
 studentDirectlyConnectedItemizedDeductionsTooltip: See instructions for Form 8615. These are not common.
 studentMinimumTaxableScholarshipsLabel: Taxable scholarships not reported on W-2
 studentMinimumTaxableScholarshipsTooltip: Already-taxable scholarship income, excluding that reported on W-2, before shifting any tax-free scholarships
-studentMinimumEducationExpensesLabel: Qualified education expenses
+studentMinimumEducationExpensesLabel: AOTC-qualified education expenses
 studentMinimumEducationExpensesTooltip: Not covered by tax-free scholarships before shifting any tax-free scholarships
-studentOptionalTaxableScholarshipsLabel: Shiftable tax-free scholarships
-studentOptionalTaxableScholarshipsTooltip: Maximum tax-free scholarships which can be applied to qualified education expenses
+studentOptionalTaxableScholarshipsLabel: Tax-free scholarships shiftable to AOTC-qualified expenses
+studentOptionalTaxableScholarshipsTooltip: Maximum tax-free scholarships which can be applied to AOTC-qualified education expenses
 cashGiftsToPublicCharitiesLabel: Cash gifts to public charities
 otherCharitableContributionsLabel: Other charitable contributions
 medicalExpensesLabel: Medical and dental expenses

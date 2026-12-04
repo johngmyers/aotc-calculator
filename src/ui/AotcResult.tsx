@@ -185,7 +185,7 @@ export function AotcResult({
             <ul>
                 {evaluation.perStudent.map((student, idx) => (
                     <li key={idx}>
-                        <strong>{student.studentName}</strong>: {t("resultsQualifiedExpenses")}{" "}
+                        <strong>{student.studentName}</strong>: {t("resultsAotcQualifiedExpenses")}{" "}
                         {formatWholeDollars(student.aotcQualifiedExpenses)}, {t("resultsIncrementalCost")}{" "}
                         {formatWholeDollars(student.incrementalCost)}
                         {incrementalCostBreakdown(t, student.federalIncrementalCost, student.stateIncrementalCost)}
