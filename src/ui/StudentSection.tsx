@@ -148,10 +148,15 @@ export function StudentSection({
     const [ltcg, setLtcg] = useState<number | undefined>(undefined);
     const minTaxableScholarshipsId = useId();
     const [minTaxableScholarships, setMinTaxableScholarships] = useState<number | undefined>(undefined);
+    const [eligibleForAotc, setEligibleForAotc] = useState(true);
     const minAotcExpensesId = useId();
     const [minAotcExpenses, setMinAotcExpenses] = useState<number | undefined>(undefined);
     const maxAdditionalAotcScholarshipsId = useId();
     const [maxAdditionalAotcScholarships, setMaxAdditionalAotcScholarships] = useState<number | undefined>(undefined);
+    const minLlcExpensesId = useId();
+    const [minLlcExpenses, setMinLlcExpenses] = useState<number | undefined>(undefined);
+    const maxAdditionalLlcScholarshipsId = useId();
+    const [maxAdditionalLlcScholarships, setMaxAdditionalLlcScholarships] = useState<number | undefined>(undefined);
     const cashGiftsToPublicCharitiesId = useId();
     const [cashGiftsToPublicCharities, setCashGiftsToPublicCharities] = useState<number | undefined>(undefined);
     const otherCharitableContributionsId = useId();
@@ -266,8 +271,8 @@ export function StudentSection({
                 stateTaxRules,
                 baseFederalGrossIncome,
                 baseStateGrossIncome,
-                minAotcExpenses: minAotcExpenses ?? 0,
-                maxAdditionalAotcScholarships: maxAdditionalAotcScholarships ?? 0,
+                minAotcExpenses: eligibleForAotc ? minAotcExpenses ?? 0 : 0,
+                maxAdditionalAotcScholarships: eligibleForAotc ? maxAdditionalAotcScholarships ?? 0 : 0,
             });
         })();
 
@@ -291,6 +296,7 @@ export function StudentSection({
         earnedIncome,
         ltcg,
         minTaxableScholarships,
+        eligibleForAotc,
         minAotcExpenses,
         maxAdditionalAotcScholarships,
         cashGiftsToPublicCharities,
@@ -490,7 +496,17 @@ export function StudentSection({
                 {" "}
                 <HelpTooltip t={t} textKey="studentMinimumTaxableScholarshipsTooltip"/>
             </div>,
-            <div key="aotc-expenses">
+            <div key="eligible-for-aotc">
+                <label>
+                    <input
+                        type="checkbox"
+                        checked={eligibleForAotc}
+                        onChange={(e) => setEligibleForAotc(e.target.checked)}
+                    />
+                    {t("studentEligibleForAotcLabel")}
+                </label>
+            </div>,
+            <div key="aotc-expenses" hidden={!eligibleForAotc}>
                 <label htmlFor={minAotcExpensesId}>{t("studentMinimumAotcExpensesLabel")}</label>
                 {" "}
                 <IntegerInput
@@ -502,7 +518,7 @@ export function StudentSection({
                 {" "}
                 <HelpTooltip t={t} textKey="studentMinimumAotcExpensesTooltip"/>
             </div>,
-            <div key="additional-aotc">
+            <div key="additional-aotc" hidden={!eligibleForAotc}>
                 <label htmlFor={maxAdditionalAotcScholarshipsId}>{t("studentOptionalAotcExpensesLabel")}</label>
                 {" "}
                 <IntegerInput
@@ -513,6 +529,40 @@ export function StudentSection({
                 />
                 {" "}
                 <HelpTooltip t={t} textKey="studentOptionalAotcExpensesTooltip"/>
+            </div>,
+            <div key="llc-expenses">
+                <label htmlFor={minLlcExpensesId}>{t("studentMinimumLlcExpensesLabel")}</label>
+                {" "}
+                <IntegerInput
+                    id={minLlcExpensesId}
+                    value={minLlcExpenses}
+                    onValueChange={setMinLlcExpenses}
+                    t={t}
+                    validator={(value) =>
+                        eligibleForAotc && value !== undefined && value > (minAotcExpenses ?? 0)
+                            ? "studentLlcExpenseExceedsAotc"
+                            : undefined
+                    }
+                />
+                {" "}
+                <HelpTooltip t={t} textKey="studentMinimumLlcExpensesTooltip"/>
+            </div>,
+            <div key="additional-llc">
+                <label htmlFor={maxAdditionalLlcScholarshipsId}>{t("studentOptionalLlcExpensesLabel")}</label>
+                {" "}
+                <IntegerInput
+                    id={maxAdditionalLlcScholarshipsId}
+                    value={maxAdditionalLlcScholarships}
+                    onValueChange={setMaxAdditionalLlcScholarships}
+                    t={t}
+                    validator={(value) =>
+                        eligibleForAotc && value !== undefined && value > (maxAdditionalAotcScholarships ?? 0)
+                            ? "studentLlcExpenseExceedsAotc"
+                            : undefined
+                    }
+                />
+                {" "}
+                <HelpTooltip t={t} textKey="studentOptionalLlcExpensesTooltip"/>
             </div>,
             <div key="cash-public-charities">
                 <label htmlFor={cashGiftsToPublicCharitiesId}>{t("cashGiftsToPublicCharitiesLabel")}</label>

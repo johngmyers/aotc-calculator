@@ -1443,4 +1443,147 @@ describe("StudentSection numeric line fields", () => {
         expect(stateSingleParentCosts[0].federalCost).toBe(sameAsFederalCosts[0].federalCost);
         expect(stateSingleParentCosts[0].stateCost).not.toBe(sameAsFederalCosts[0].stateCost);
     });
+
+    it("hides AOTC expense inputs and pins qualified expenses to zero when the student is ineligible for AOTC", () => {
+        const pig = makePigLatinTranslator();
+        const onExpenseCostsChange = vi.fn();
+        render(
+            <StudentSection
+                {...DEFAULT_PROPS}
+                studentNumber={1}
+                hidden={false}
+                stayWithinVitaScope={false}
+                onNameChange={vi.fn()}
+                onExpenseCostsChange={onExpenseCostsChange}
+                t={pig}
+            />,
+        );
+
+        const eligibleForAotc = screen.getByLabelText("Eligibleyay orfay AOTC-ay") as HTMLInputElement;
+        const educationExpenses = screen.getByLabelText("AOTC-ay-ualifiedqay educationyay expensesyay");
+        const shiftableScholarships = screen.getByLabelText(
+            "Axtay-eefray olarshipsschay iftableshay otay AOTC-ay-ualifiedqay expensesyay",
+        );
+        expect(eligibleForAotc).toBeChecked();
+        expect(educationExpenses.closest("div")).toBeVisible();
+        expect(shiftableScholarships.closest("div")).toBeVisible();
+        fireEvent.change(screen.getByLabelText("AGI-ay"), {target: {value: "50000"}});
+        fireEvent.change(educationExpenses, {target: {value: "2500"}});
+
+        const eligibleCosts = onExpenseCostsChange.mock.calls.at(-1)?.[0] as StudentExpenseCost[] | undefined;
+        assertCalculatedCosts(eligibleCosts);
+        expect(eligibleCosts[0].aotcQualifiedExpenses).toBe(2500);
+
+        fireEvent.click(eligibleForAotc);
+
+        expect(eligibleForAotc).not.toBeChecked();
+        expect(educationExpenses.closest("div")).not.toBeVisible();
+        expect(shiftableScholarships.closest("div")).not.toBeVisible();
+        const ineligibleCosts = onExpenseCostsChange.mock.calls.at(-1)?.[0] as StudentExpenseCost[] | undefined;
+        assertCalculatedCosts(ineligibleCosts);
+        expect(ineligibleCosts).toHaveLength(1);
+        expect(ineligibleCosts[0].aotcQualifiedExpenses).toBe(0);
+    });
+
+    it("renders LLC expense inputs below the AOTC expense inputs", () => {
+        const pig = makePigLatinTranslator();
+        render(
+            <StudentSection
+                {...DEFAULT_PROPS}
+                studentNumber={1}
+                hidden={false}
+                stayWithinVitaScope={false}
+                onNameChange={vi.fn()}
+                t={pig}
+            />,
+        );
+
+        const aotcShiftableExpenses = screen.getByLabelText(
+            "Axtay-eefray olarshipsschay iftableshay otay AOTC-ay-ualifiedqay expensesyay",
+        );
+        const minLlcExpenses = screen.getByLabelText("LLC-ay-ualifiedqay educationyay expensesyay");
+        const maxAdditionalLlcScholarships = screen.getByLabelText(
+            "Axtay-eefray olarshipsschay iftableshay otay LLC-ay-ualifiedqay expensesyay",
+        );
+
+        expect(minLlcExpenses).toBeInTheDocument();
+        expect(maxAdditionalLlcScholarships).toBeInTheDocument();
+        expect(
+            aotcShiftableExpenses.compareDocumentPosition(minLlcExpenses) & Node.DOCUMENT_POSITION_FOLLOWING,
+        ).not.toBe(0);
+        expect(
+            minLlcExpenses.compareDocumentPosition(maxAdditionalLlcScholarships) & Node.DOCUMENT_POSITION_FOLLOWING,
+        ).not.toBe(0);
+
+        fireEvent.change(minLlcExpenses, {target: {value: "1200"}});
+        fireEvent.change(maxAdditionalLlcScholarships, {target: {value: "800"}});
+        expect(minLlcExpenses).toHaveValue("1,200");
+        expect(maxAdditionalLlcScholarships).toHaveValue("800");
+    });
+
+    it("validates minimum LLC expenses against AOTC eligibility and expenses", () => {
+        const pig = makePigLatinTranslator();
+        render(
+            <StudentSection
+                {...DEFAULT_PROPS}
+                studentNumber={1}
+                hidden={false}
+                stayWithinVitaScope={false}
+                onNameChange={vi.fn()}
+                t={pig}
+            />,
+        );
+
+        const eligibleForAotc = screen.getByLabelText("Eligibleyay orfay AOTC-ay");
+        const aotcExpenses = screen.getByLabelText("AOTC-ay-ualifiedqay educationyay expensesyay");
+        const llcExpenses = screen.getByLabelText("LLC-ay-ualifiedqay educationyay expensesyay");
+        fireEvent.change(llcExpenses, {target: {value: "1200"}});
+        fireEvent.blur(llcExpenses);
+
+        expect(screen.getByRole("alert")).toHaveTextContent("Annotcay ebay eatergray anthay aluevay orfay AOTC-ay");
+
+        fireEvent.change(aotcExpenses, {target: {value: "1200"}});
+        expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+
+        fireEvent.change(llcExpenses, {target: {value: "1300"}});
+        expect(screen.getByRole("alert")).toHaveTextContent("Annotcay ebay eatergray anthay aluevay orfay AOTC-ay");
+
+        fireEvent.click(eligibleForAotc);
+        expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    });
+
+    it("validates shiftable LLC scholarships against AOTC eligibility and scholarships", () => {
+        const pig = makePigLatinTranslator();
+        render(
+            <StudentSection
+                {...DEFAULT_PROPS}
+                studentNumber={1}
+                hidden={false}
+                stayWithinVitaScope={false}
+                onNameChange={vi.fn()}
+                t={pig}
+            />,
+        );
+
+        const eligibleForAotc = screen.getByLabelText("Eligibleyay orfay AOTC-ay");
+        const aotcScholarships = screen.getByLabelText(
+            "Axtay-eefray olarshipsschay iftableshay otay AOTC-ay-ualifiedqay expensesyay",
+        );
+        const llcScholarships = screen.getByLabelText(
+            "Axtay-eefray olarshipsschay iftableshay otay LLC-ay-ualifiedqay expensesyay",
+        );
+        fireEvent.change(llcScholarships, {target: {value: "800"}});
+        fireEvent.blur(llcScholarships);
+
+        expect(screen.getByRole("alert")).toHaveTextContent("Annotcay ebay eatergray anthay aluevay orfay AOTC-ay");
+
+        fireEvent.change(aotcScholarships, {target: {value: "800"}});
+        expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+
+        fireEvent.change(llcScholarships, {target: {value: "900"}});
+        expect(screen.getByRole("alert")).toHaveTextContent("Annotcay ebay eatergray anthay aluevay orfay AOTC-ay");
+
+        fireEvent.click(eligibleForAotc);
+        expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    });
 });
