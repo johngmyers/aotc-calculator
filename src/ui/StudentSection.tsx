@@ -46,8 +46,8 @@ interface ComputeStudentExpenseCostsProps {
     stateTaxRules: StateTaxRules
     baseFederalGrossIncome: GrossIncome
     baseStateGrossIncome: GrossIncome
-    minEducationExpenses: number
-    maxAdditionalScholarships: number
+    minAotcExpenses: number
+    maxAdditionalAotcScholarships: number
 }
 
 function computeStudentExpenseCosts({
@@ -57,8 +57,8 @@ function computeStudentExpenseCosts({
                                         stateTaxRules,
                                         baseFederalGrossIncome,
                                         baseStateGrossIncome,
-                                        minEducationExpenses,
-                                        maxAdditionalScholarships,
+                                        minAotcExpenses,
+                                        maxAdditionalAotcScholarships,
                                     }: ComputeStudentExpenseCostsProps): StudentExpenseCost[] {
     const taxRules = FederalRules[taxYear]?.[filingStatus];
     if (!taxRules) {
@@ -70,10 +70,10 @@ function computeStudentExpenseCosts({
         }];
     }
 
-    const maxShiftableExpenses = Math.max(0, expensesCap - minEducationExpenses);
+    const maxShiftableAotcExpenses = Math.max(0, expensesCap - minAotcExpenses);
 
     return Array.from(
-        {length: 1 + Math.min(maxAdditionalScholarships, maxShiftableExpenses)},
+        {length: 1 + Math.min(maxAdditionalAotcScholarships, maxShiftableAotcExpenses)},
         (_, i): StudentExpenseCost => {
             const federalGrossIncome = {
                 ...baseFederalGrossIncome,
@@ -83,7 +83,7 @@ function computeStudentExpenseCosts({
             const federalOutcome = calculateTaxes(taxRules, federalGrossIncome);
             if ("errorCode" in federalOutcome) {
                 return {
-                    aotcQualifiedExpenses: minEducationExpenses + i,
+                    aotcQualifiedExpenses: minAotcExpenses + i,
                     ...federalOutcome,
                 };
             }
@@ -97,13 +97,13 @@ function computeStudentExpenseCosts({
             const stateOutcome = calculateTaxes(stateTaxRules, stateGrossIncome);
             if ("errorCode" in stateOutcome) {
                 return {
-                    aotcQualifiedExpenses: minEducationExpenses + i,
+                    aotcQualifiedExpenses: minAotcExpenses + i,
                     ...stateOutcome,
                 };
             }
 
             return {
-                aotcQualifiedExpenses: minEducationExpenses + i,
+                aotcQualifiedExpenses: minAotcExpenses + i,
                 federalCost: federalOutcome.tax,
                 stateCost: stateOutcome.tax,
                 outOfScopeForVITA: federalOutcome.outOfScopeForVITA || stateOutcome.outOfScopeForVITA,
@@ -148,10 +148,10 @@ export function StudentSection({
     const [ltcg, setLtcg] = useState<number | undefined>(undefined);
     const minTaxableScholarshipsId = useId();
     const [minTaxableScholarships, setMinTaxableScholarships] = useState<number | undefined>(undefined);
-    const minEducationExpensesId = useId();
-    const [minEducationExpenses, setMinEducationExpenses] = useState<number | undefined>(undefined);
-    const maxAdditionalScholarshipsId = useId();
-    const [maxAdditionalScholarships, setMaxAdditionalScholarships] = useState<number | undefined>(undefined);
+    const minAotcExpensesId = useId();
+    const [minAotcExpenses, setMinAotcExpenses] = useState<number | undefined>(undefined);
+    const maxAdditionalAotcScholarshipsId = useId();
+    const [maxAdditionalAotcScholarships, setMaxAdditionalAotcScholarships] = useState<number | undefined>(undefined);
     const cashGiftsToPublicCharitiesId = useId();
     const [cashGiftsToPublicCharities, setCashGiftsToPublicCharities] = useState<number | undefined>(undefined);
     const otherCharitableContributionsId = useId();
@@ -266,8 +266,8 @@ export function StudentSection({
                 stateTaxRules,
                 baseFederalGrossIncome,
                 baseStateGrossIncome,
-                minEducationExpenses: minEducationExpenses ?? 0,
-                maxAdditionalScholarships: maxAdditionalScholarships ?? 0,
+                minAotcExpenses: minAotcExpenses ?? 0,
+                maxAdditionalAotcScholarships: maxAdditionalAotcScholarships ?? 0,
             });
         })();
 
@@ -291,8 +291,8 @@ export function StudentSection({
         earnedIncome,
         ltcg,
         minTaxableScholarships,
-        minEducationExpenses,
-        maxAdditionalScholarships,
+        minAotcExpenses,
+        maxAdditionalAotcScholarships,
         cashGiftsToPublicCharities,
         otherCharitableContributions,
         medicalExpenses,
@@ -490,29 +490,29 @@ export function StudentSection({
                 {" "}
                 <HelpTooltip t={t} textKey="studentMinimumTaxableScholarshipsTooltip"/>
             </div>,
-            <div key="education-expenses">
-                <label htmlFor={minEducationExpensesId}>{t("studentMinimumEducationExpensesLabel")}</label>
+            <div key="aotc-expenses">
+                <label htmlFor={minAotcExpensesId}>{t("studentMinimumAotcExpensesLabel")}</label>
                 {" "}
                 <IntegerInput
-                    id={minEducationExpensesId}
-                    value={minEducationExpenses}
-                    onValueChange={setMinEducationExpenses}
+                    id={minAotcExpensesId}
+                    value={minAotcExpenses}
+                    onValueChange={setMinAotcExpenses}
                     t={t}
                 />
                 {" "}
-                <HelpTooltip t={t} textKey="studentMinimumEducationExpensesTooltip"/>
+                <HelpTooltip t={t} textKey="studentMinimumAotcExpensesTooltip"/>
             </div>,
-            <div key="additional-scholarships">
-                <label htmlFor={maxAdditionalScholarshipsId}>{t("studentOptionalTaxableScholarshipsLabel")}</label>
+            <div key="additional-aotc">
+                <label htmlFor={maxAdditionalAotcScholarshipsId}>{t("studentOptionalAotcExpensesLabel")}</label>
                 {" "}
                 <IntegerInput
-                    id={maxAdditionalScholarshipsId}
-                    value={maxAdditionalScholarships}
-                    onValueChange={setMaxAdditionalScholarships}
+                    id={maxAdditionalAotcScholarshipsId}
+                    value={maxAdditionalAotcScholarships}
+                    onValueChange={setMaxAdditionalAotcScholarships}
                     t={t}
                 />
                 {" "}
-                <HelpTooltip t={t} textKey="studentOptionalTaxableScholarshipsTooltip"/>
+                <HelpTooltip t={t} textKey="studentOptionalAotcExpensesTooltip"/>
             </div>,
             <div key="cash-public-charities">
                 <label htmlFor={cashGiftsToPublicCharitiesId}>{t("cashGiftsToPublicCharitiesLabel")}</label>

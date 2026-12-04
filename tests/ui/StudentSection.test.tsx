@@ -180,7 +180,7 @@ describe("StudentSection", () => {
             target: {value: "4000"},
         });
         fireEvent.change(
-            screen.getByLabelText(testT("studentOptionalTaxableScholarshipsLabel")),
+            screen.getByLabelText(testT("studentOptionalAotcExpensesLabel")),
             {target: {value: "1000"}},
         );
 
@@ -212,10 +212,10 @@ describe("StudentSection", () => {
             screen.getByLabelText(testT("studentMinimumTaxableScholarshipsLabel")),
         ).toBeInTheDocument();
         expect(
-            screen.getByLabelText(testT("studentMinimumEducationExpensesLabel")),
+            screen.getByLabelText(testT("studentMinimumAotcExpensesLabel")),
         ).toBeInTheDocument();
         expect(
-            screen.getByLabelText(testT("studentOptionalTaxableScholarshipsLabel")),
+            screen.getByLabelText(testT("studentOptionalAotcExpensesLabel")),
         ).toBeInTheDocument();
     });
 
@@ -272,7 +272,7 @@ describe("StudentSection", () => {
         const checkbox = screen.getByLabelText(testT("spouseItemizesDeductionsLabel"));
         const agiInput = screen.getByLabelText(testT("agiLabel"));
         const cashGiftsInput = screen.getByLabelText(testT("cashGiftsToPublicCharitiesLabel"));
-        const optionalScholarshipsInput = screen.getByLabelText(testT("studentOptionalTaxableScholarshipsLabel"));
+        const optionalScholarshipsInput = screen.getByLabelText(testT("studentOptionalAotcExpensesLabel"));
 
         // MFS with spouse itemizing and no charitable gifts -> $0 deduction; AGI = 10,000 is all in 10% bracket.
         fireEvent.change(filingStatusSelect, {target: {value: "mfs"}});
@@ -321,7 +321,7 @@ describe("StudentSection", () => {
         const filingStatusSelect = screen.getByLabelText(testT("filingStatusLabel"));
         const checkbox = screen.getByLabelText(testT("spouseItemizesDeductionsLabel"));
         const agiInput = screen.getByLabelText(testT("agiLabel"));
-        const optionalScholarshipsInput = screen.getByLabelText(testT("studentOptionalTaxableScholarshipsLabel"));
+        const optionalScholarshipsInput = screen.getByLabelText(testT("studentOptionalAotcExpensesLabel"));
 
         // With MFS + spouse itemizes at AGI = 15,000, deduction is $0:
         // baseline taxable = 15,000 -> 12,400 @ 10% + 2,600 @ 12% = 1,240 + 312 = 1,552;
@@ -374,7 +374,7 @@ describe("StudentSection", () => {
         const agiInput = screen.getByLabelText(testT("agiLabel"));
         const cashGiftsInput = screen.getByLabelText(testT("cashGiftsToPublicCharitiesLabel"));
         const otherGiftsInput = screen.getByLabelText(testT("otherCharitableContributionsLabel"));
-        const optionalScholarshipsInput = screen.getByLabelText(testT("studentOptionalTaxableScholarshipsLabel"));
+        const optionalScholarshipsInput = screen.getByLabelText(testT("studentOptionalAotcExpensesLabel"));
 
         // Use MFS + spouse itemizes so itemized charitable deductions apply directly.
         // AGI = 20,000 -> 0.5% floor = 100.
@@ -437,7 +437,7 @@ describe("StudentSection", () => {
 
         fireEvent.change(screen.getByLabelText(testT("agiLabel")), {target: {value: "20000"}});
         fireEvent.change(
-            screen.getByLabelText(testT("studentOptionalTaxableScholarshipsLabel")),
+            screen.getByLabelText(testT("studentOptionalAotcExpensesLabel")),
             {target: {value: "1000"}},
         );
 
@@ -469,7 +469,7 @@ describe("StudentSection", () => {
         fireEvent.click(screen.getByLabelText(testT("spouseItemizesDeductionsLabel")));
         fireEvent.change(screen.getByLabelText(testT("agiLabel")), {target: {value: "20000"}});
         fireEvent.change(
-            screen.getByLabelText(testT("studentOptionalTaxableScholarshipsLabel")),
+            screen.getByLabelText(testT("studentOptionalAotcExpensesLabel")),
             {target: {value: "1000"}},
         );
 
@@ -781,12 +781,12 @@ const NUMERIC_LINE_FIELDS: readonly NumericLineFieldSpec[] = [
         pigLatinTooltip: "Alreadyyay-axabletay olarshipschay incomeyay, excludingyay atthay eportedray onyay Way-2, eforebay iftingshay anyyay axtay-eefray olarshipsschay",
     },
     {
-        lineKey: "studentMinimumEducationExpenses",
+        lineKey: "studentMinimumAotcExpenses",
         pigLatinLabel: "AOTC-ay-ualifiedqay educationyay expensesyay",
         pigLatinTooltip: "Otnay overedcay ybay axtay-eefray olarshipsschay eforebay iftingshay anyyay axtay-eefray olarshipsschay",
     },
     {
-        lineKey: "studentOptionalTaxableScholarships",
+        lineKey: "studentOptionalAotcExpenses",
         pigLatinLabel: "Axtay-eefray olarshipsschay iftableshay otay AOTC-ay-ualifiedqay expensesyay",
         pigLatinTooltip: "Aximummay axtay-eefray olarshipsschay ichwhay ancay ebay appliedyay otay AOTC-ay-ualifiedqay educationyay expensesyay",
     },
