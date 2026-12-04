@@ -19,13 +19,13 @@ function baseParams(
         input: {
             agi: 80_000,
             refundableIneligible: false,
-            students: [{qualifiedExpenses: 0}],
+            students: [{aotcQualifiedExpenses: 0}],
         },
         expenseCosts: [
             [
-                {qualifiedExpenses: 0, federalCost: 0, stateCost: 0, outOfScopeForVITA: false},
-                {qualifiedExpenses: 2000, federalCost: 0, stateCost: 0, outOfScopeForVITA: false},
-                {qualifiedExpenses: 4000, federalCost: 0, stateCost: 0, outOfScopeForVITA: false},
+                {aotcQualifiedExpenses: 0, federalCost: 0, stateCost: 0, outOfScopeForVITA: false},
+                {aotcQualifiedExpenses: 2000, federalCost: 0, stateCost: 0, outOfScopeForVITA: false},
+                {aotcQualifiedExpenses: 4000, federalCost: 0, stateCost: 0, outOfScopeForVITA: false},
             ],
         ],
         ...overrides,
@@ -35,17 +35,17 @@ function baseParams(
 describe("areStudentExpenseCostsEqual", () => {
     it("returns true for identical valid and error entries and false on differences", () => {
         const a: StudentExpenseCost[] = [
-            {qualifiedExpenses: 1000, federalCost: 150, stateCost: 50, outOfScopeForVITA: false},
+            {aotcQualifiedExpenses: 1000, federalCost: 150, stateCost: 50, outOfScopeForVITA: false},
             {
-                qualifiedExpenses: 2000,
+                aotcQualifiedExpenses: 2000,
                 errorCode: "ERR_TEST",
                 errorMessage: "boom",
             } as StudentExpenseCost,
         ];
         const b: StudentExpenseCost[] = [
-            {qualifiedExpenses: 1000, federalCost: 150, stateCost: 50, outOfScopeForVITA: false},
+            {aotcQualifiedExpenses: 1000, federalCost: 150, stateCost: 50, outOfScopeForVITA: false},
             {
-                qualifiedExpenses: 2000,
+                aotcQualifiedExpenses: 2000,
                 errorCode: "ERR_TEST",
                 errorMessage: "boom",
             } as StudentExpenseCost,
@@ -55,7 +55,7 @@ describe("areStudentExpenseCostsEqual", () => {
         expect(areStudentExpenseCostsEqual(a, b.slice(0, 1))).toBe(false);
         expect(
             areStudentExpenseCostsEqual(a, [
-                {qualifiedExpenses: 1000, federalCost: 150, stateCost: 100, outOfScopeForVITA: false},
+                {aotcQualifiedExpenses: 1000, federalCost: 150, stateCost: 100, outOfScopeForVITA: false},
                 b[1],
             ]),
         ).toBe(false);
@@ -63,12 +63,12 @@ describe("areStudentExpenseCostsEqual", () => {
 
     it("returns false when comparing a TaxError entry against a non-error entry", () => {
         const errPoint = {
-            qualifiedExpenses: 1000,
+            aotcQualifiedExpenses: 1000,
             errorCode: "E1",
             errorMessage: "fail",
         } as StudentExpenseCost;
         const okPoint: StudentExpenseCost = {
-            qualifiedExpenses: 1000,
+            aotcQualifiedExpenses: 1000,
             federalCost: 0,
             stateCost: 0,
             outOfScopeForVITA: false,
@@ -79,20 +79,20 @@ describe("areStudentExpenseCostsEqual", () => {
 });
 
 describe("optimizeAotc", () => {
-    it("selects qualifiedExpenses maximizing credit minus cost", () => {
+    it("selects aotcQualifiedExpenses maximizing credit minus cost", () => {
         const res = optimizeAotc(
             baseParams({
                 expenseCosts: [
                     [
-                        {qualifiedExpenses: 0, federalCost: 0, stateCost: 0, outOfScopeForVITA: false},
-                        {qualifiedExpenses: 2000, federalCost: 100, stateCost: 100, outOfScopeForVITA: false},
-                        {qualifiedExpenses: 4000, federalCost: 400, stateCost: 400, outOfScopeForVITA: false},
+                        {aotcQualifiedExpenses: 0, federalCost: 0, stateCost: 0, outOfScopeForVITA: false},
+                        {aotcQualifiedExpenses: 2000, federalCost: 100, stateCost: 100, outOfScopeForVITA: false},
+                        {aotcQualifiedExpenses: 4000, federalCost: 400, stateCost: 400, outOfScopeForVITA: false},
                     ],
                 ],
             }),
         );
 
-        expect(res.students).toEqual([{qualifiedExpenses: 2000}]);
+        expect(res.students).toEqual([{aotcQualifiedExpenses: 2000}]);
     });
 
     it("skips out-of-scope options when stayWithinVitaScope is true", () => {
@@ -101,14 +101,14 @@ describe("optimizeAotc", () => {
                 stayWithinVitaScope: true,
                 expenseCosts: [
                     [
-                        {qualifiedExpenses: 0, federalCost: 0, stateCost: 0, outOfScopeForVITA: false},
-                        {qualifiedExpenses: 4000, federalCost: 0, stateCost: 0, outOfScopeForVITA: true},
+                        {aotcQualifiedExpenses: 0, federalCost: 0, stateCost: 0, outOfScopeForVITA: false},
+                        {aotcQualifiedExpenses: 4000, federalCost: 0, stateCost: 0, outOfScopeForVITA: true},
                     ],
                 ],
             }),
         );
 
-        expect(res.students).toEqual([{qualifiedExpenses: 0}]);
+        expect(res.students).toEqual([{aotcQualifiedExpenses: 0}]);
     });
 
     it("allows out-of-scope options when stayWithinVitaScope is false", () => {
@@ -117,14 +117,14 @@ describe("optimizeAotc", () => {
                 stayWithinVitaScope: false,
                 expenseCosts: [
                     [
-                        {qualifiedExpenses: 0, federalCost: 0, stateCost: 0, outOfScopeForVITA: false},
-                        {qualifiedExpenses: 4000, federalCost: 0, stateCost: 0, outOfScopeForVITA: true},
+                        {aotcQualifiedExpenses: 0, federalCost: 0, stateCost: 0, outOfScopeForVITA: false},
+                        {aotcQualifiedExpenses: 4000, federalCost: 0, stateCost: 0, outOfScopeForVITA: true},
                     ],
                 ],
             }),
         );
 
-        expect(res.students).toEqual([{qualifiedExpenses: 4000}]);
+        expect(res.students).toEqual([{aotcQualifiedExpenses: 4000}]);
     });
 
     it("ignores TaxError entries during candidate evaluation", () => {
@@ -132,19 +132,19 @@ describe("optimizeAotc", () => {
             baseParams({
                 expenseCosts: [
                     [
-                        {qualifiedExpenses: 0, federalCost: 0, stateCost: 0, outOfScopeForVITA: false},
+                        {aotcQualifiedExpenses: 0, federalCost: 0, stateCost: 0, outOfScopeForVITA: false},
                         {
-                            qualifiedExpenses: 4000,
+                            aotcQualifiedExpenses: 4000,
                             errorCode: "CALC_ERR",
                             errorMessage: "invalid",
                         } as StudentExpenseCost,
-                        {qualifiedExpenses: 2000, federalCost: 0, stateCost: 0, outOfScopeForVITA: false},
+                        {aotcQualifiedExpenses: 2000, federalCost: 0, stateCost: 0, outOfScopeForVITA: false},
                     ],
                 ],
             }),
         );
 
-        expect(res.students).toEqual([{qualifiedExpenses: 2000}]);
+        expect(res.students).toEqual([{aotcQualifiedExpenses: 2000}]);
     });
 
     it("clamps negative tiMinusNonrefundable to zero", () => {
@@ -159,7 +159,7 @@ describe("optimizeAotc", () => {
             input: {
                 agi: 80_000,
                 refundableIneligible: false,
-                students: [{qualifiedExpenses: 1234}],
+                students: [{aotcQualifiedExpenses: 1234}],
             },
         });
         const snapshot = structuredClone(params);
@@ -169,34 +169,34 @@ describe("optimizeAotc", () => {
         expect(params).toEqual(snapshot);
     });
 
-    it("falls back to the first candidate's qualifiedExpenses when all candidates are out of scope", () => {
+    it("falls back to the first candidate's aotcQualifiedExpenses when all candidates are out of scope", () => {
         const res = optimizeAotc(
             baseParams({
                 stayWithinVitaScope: true,
                 expenseCosts: [
                     [
-                        {qualifiedExpenses: 1500, federalCost: 200, stateCost: 0, outOfScopeForVITA: true},
-                        {qualifiedExpenses: 4000, federalCost: 500, stateCost: 0, outOfScopeForVITA: true},
+                        {aotcQualifiedExpenses: 1500, federalCost: 200, stateCost: 0, outOfScopeForVITA: true},
+                        {aotcQualifiedExpenses: 4000, federalCost: 500, stateCost: 0, outOfScopeForVITA: true},
                     ],
                 ],
             }),
         );
 
-        expect(res.students).toEqual([{qualifiedExpenses: 1500}]);
+        expect(res.students).toEqual([{aotcQualifiedExpenses: 1500}]);
     });
 
-    it("falls back to the first candidate's qualifiedExpenses when all candidates are TaxError entries", () => {
+    it("falls back to the first candidate's aotcQualifiedExpenses when all candidates are TaxError entries", () => {
         const res = optimizeAotc(
             baseParams({
                 expenseCosts: [
                     [
                         {
-                            qualifiedExpenses: 1200,
+                            aotcQualifiedExpenses: 1200,
                             errorCode: "ERR_A",
                             errorMessage: "first failed",
                         } as StudentExpenseCost,
                         {
-                            qualifiedExpenses: 3600,
+                            aotcQualifiedExpenses: 3600,
                             errorCode: "ERR_B",
                             errorMessage: "second failed",
                         } as StudentExpenseCost,
@@ -205,7 +205,7 @@ describe("optimizeAotc", () => {
             }),
         );
 
-        expect(res.students).toEqual([{qualifiedExpenses: 1200}]);
+        expect(res.students).toEqual([{aotcQualifiedExpenses: 1200}]);
     });
 
 });

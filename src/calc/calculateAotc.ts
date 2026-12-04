@@ -11,7 +11,7 @@ export interface AotcRules {
 }
 
 export interface AotcStudentInput {
-    qualifiedExpenses: number
+    aotcQualifiedExpenses: number
 }
 
 export interface AotcInput {
@@ -35,9 +35,9 @@ export function calculateAotc(rules: FederalTaxRules, input: AotcInput) : AotcRe
 
     let adjustedExpenses = 0
     for (const student of input.students) {
-        adjustedExpenses += Math.min(student.qualifiedExpenses, rules.aotc.firstTierCap);
-        if (student.qualifiedExpenses > rules.aotc.firstTierCap) {
-            const expensesInSecondTier = Math.min(student.qualifiedExpenses, rules.aotc.secondTierCap) - rules.aotc.firstTierCap;
+        adjustedExpenses += Math.min(student.aotcQualifiedExpenses, rules.aotc.firstTierCap);
+        if (student.aotcQualifiedExpenses > rules.aotc.firstTierCap) {
+            const expensesInSecondTier = Math.min(student.aotcQualifiedExpenses, rules.aotc.secondTierCap) - rules.aotc.firstTierCap;
             adjustedExpenses += round(expensesInSecondTier * rules.aotc.secondTierRate);
         }
     }

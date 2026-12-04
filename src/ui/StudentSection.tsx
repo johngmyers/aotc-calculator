@@ -63,7 +63,7 @@ function computeStudentExpenseCosts({
     const taxRules = FederalRules[taxYear]?.[filingStatus];
     if (!taxRules) {
         return [{
-            qualifiedExpenses: 0,
+            aotcQualifiedExpenses: 0,
             federalCost: 0,
             stateCost: 0,
             outOfScopeForVITA: false,
@@ -83,7 +83,7 @@ function computeStudentExpenseCosts({
             const federalOutcome = calculateTaxes(taxRules, federalGrossIncome);
             if ("errorCode" in federalOutcome) {
                 return {
-                    qualifiedExpenses: minEducationExpenses + i,
+                    aotcQualifiedExpenses: minEducationExpenses + i,
                     ...federalOutcome,
                 };
             }
@@ -97,13 +97,13 @@ function computeStudentExpenseCosts({
             const stateOutcome = calculateTaxes(stateTaxRules, stateGrossIncome);
             if ("errorCode" in stateOutcome) {
                 return {
-                    qualifiedExpenses: minEducationExpenses + i,
+                    aotcQualifiedExpenses: minEducationExpenses + i,
                     ...stateOutcome,
                 };
             }
 
             return {
-                qualifiedExpenses: minEducationExpenses + i,
+                aotcQualifiedExpenses: minEducationExpenses + i,
                 federalCost: federalOutcome.tax,
                 stateCost: stateOutcome.tax,
                 outOfScopeForVITA: federalOutcome.outOfScopeForVITA || stateOutcome.outOfScopeForVITA,

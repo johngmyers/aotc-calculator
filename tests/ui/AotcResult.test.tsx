@@ -25,9 +25,9 @@ function defaultProps(
         studentNames: ["Honoria"],
         studentExpenseCosts: [
             [
-                {qualifiedExpenses: 0, federalCost: 0, stateCost: 0, outOfScopeForVITA: false},
-                {qualifiedExpenses: 2_000, federalCost: 150, stateCost: 50, outOfScopeForVITA: false},
-                {qualifiedExpenses: 4_000, federalCost: 500, stateCost: 300, outOfScopeForVITA: false},
+                {aotcQualifiedExpenses: 0, federalCost: 0, stateCost: 0, outOfScopeForVITA: false},
+                {aotcQualifiedExpenses: 2_000, federalCost: 150, stateCost: 50, outOfScopeForVITA: false},
+                {aotcQualifiedExpenses: 4_000, federalCost: 500, stateCost: 300, outOfScopeForVITA: false},
             ],
         ] as readonly (readonly StudentExpenseCost[])[],
         setOptimalAotcInputs: vi.fn<(nextInputs: AotcInput) => void>(),
@@ -61,11 +61,11 @@ describe("AotcResult", () => {
             studentNames: ["Honoria", "Bertie"],
             studentExpenseCosts: [
                 [
-                    {qualifiedExpenses: 0, federalCost: 300, stateCost: 0, outOfScopeForVITA: false},
-                    {qualifiedExpenses: 4_000, federalCost: 1_100, stateCost: 0, outOfScopeForVITA: false},
+                    {aotcQualifiedExpenses: 0, federalCost: 300, stateCost: 0, outOfScopeForVITA: false},
+                    {aotcQualifiedExpenses: 4_000, federalCost: 1_100, stateCost: 0, outOfScopeForVITA: false},
                 ],
                 [
-                    {qualifiedExpenses: 0, federalCost: 0, stateCost: 0, outOfScopeForVITA: false},
+                    {aotcQualifiedExpenses: 0, federalCost: 0, stateCost: 0, outOfScopeForVITA: false},
                 ],
             ],
         });
@@ -89,8 +89,8 @@ describe("AotcResult", () => {
             claimantNonrefundableCredits: 2_000,
             studentExpenseCosts: [
                 [
-                    {qualifiedExpenses: 0, federalCost: 0, stateCost: 0, outOfScopeForVITA: false},
-                    {qualifiedExpenses: 4_000, federalCost: 0, stateCost: 0, outOfScopeForVITA: false},
+                    {aotcQualifiedExpenses: 0, federalCost: 0, stateCost: 0, outOfScopeForVITA: false},
+                    {aotcQualifiedExpenses: 4_000, federalCost: 0, stateCost: 0, outOfScopeForVITA: false},
                 ],
             ],
         });
@@ -106,7 +106,7 @@ describe("AotcResult", () => {
 
     it("skips TaxError candidates during optimization and falls back to baseline qualified expenses", () => {
         const errorCandidate = {
-            qualifiedExpenses: 4_000,
+            aotcQualifiedExpenses: 4_000,
             errorCode: "OUT_OF_RANGE",
         } as unknown as StudentExpenseCost;
 
@@ -114,7 +114,7 @@ describe("AotcResult", () => {
             studentNames: ["Honoria"],
             studentExpenseCosts: [
                 [
-                    {qualifiedExpenses: 0, federalCost: 250, stateCost: 0, outOfScopeForVITA: false},
+                    {aotcQualifiedExpenses: 0, federalCost: 250, stateCost: 0, outOfScopeForVITA: false},
                     errorCandidate,
                 ],
             ],
@@ -143,7 +143,7 @@ describe("AotcResult", () => {
         expect(setOptimalAotcInputs).toHaveBeenLastCalledWith({
             agi: 80_000,
             refundableIneligible: false,
-            students: [{qualifiedExpenses: 2_000}],
+            students: [{aotcQualifiedExpenses: 2_000}],
         });
 
         rerender(<AotcResult {...props} />);
@@ -161,19 +161,19 @@ describe("AotcResult", () => {
         expect(setOptimalAotcInputs).toHaveBeenLastCalledWith({
             agi: 80_000,
             refundableIneligible: true,
-            students: [{qualifiedExpenses: 0}],
+            students: [{aotcQualifiedExpenses: 0}],
         });
     });
 
     it("respects stayWithinVitaScope when selecting optimal expenses", () => {
         const studentExpenseCosts: readonly (readonly StudentExpenseCost[])[] = [
             [
-                {qualifiedExpenses: 0, federalCost: 0, stateCost: 0, outOfScopeForVITA: false},
-                {qualifiedExpenses: 1_000, federalCost: 100, stateCost: 0, outOfScopeForVITA: false},
+                {aotcQualifiedExpenses: 0, federalCost: 0, stateCost: 0, outOfScopeForVITA: false},
+                {aotcQualifiedExpenses: 1_000, federalCost: 100, stateCost: 0, outOfScopeForVITA: false},
                 // Would beat $1,000 net benefit ($1,800 vs $900) if in scope, but out of scope.
-                {qualifiedExpenses: 2_000, federalCost: 200, stateCost: 0, outOfScopeForVITA: true},
+                {aotcQualifiedExpenses: 2_000, federalCost: 200, stateCost: 0, outOfScopeForVITA: true},
                 // Would beat everything ($2,300 net benefit) if in scope, but out of scope.
-                {qualifiedExpenses: 4_000, federalCost: 200, stateCost: 0, outOfScopeForVITA: true},
+                {aotcQualifiedExpenses: 4_000, federalCost: 200, stateCost: 0, outOfScopeForVITA: true},
             ],
         ];
 
@@ -223,12 +223,12 @@ describe("AotcResult", () => {
             studentNames: ["Honoria", "Bertie"],
             studentExpenseCosts: [
                 [
-                    {qualifiedExpenses: 0, federalCost: 0, stateCost: 0, outOfScopeForVITA: false},
-                    {qualifiedExpenses: 2_000, federalCost: 150, stateCost: 0, outOfScopeForVITA: false},
+                    {aotcQualifiedExpenses: 0, federalCost: 0, stateCost: 0, outOfScopeForVITA: false},
+                    {aotcQualifiedExpenses: 2_000, federalCost: 150, stateCost: 0, outOfScopeForVITA: false},
                 ],
                 [
-                    {qualifiedExpenses: 0, federalCost: 0, stateCost: 0, outOfScopeForVITA: false},
-                    {qualifiedExpenses: 4_000, federalCost: 300, stateCost: 0, outOfScopeForVITA: false},
+                    {aotcQualifiedExpenses: 0, federalCost: 0, stateCost: 0, outOfScopeForVITA: false},
+                    {aotcQualifiedExpenses: 4_000, federalCost: 300, stateCost: 0, outOfScopeForVITA: false},
                 ],
             ],
         });
@@ -286,8 +286,8 @@ describe("AotcResult", () => {
     it("falls back to base expenses and keeps only the baseline point in the graph when all candidates are out of scope", () => {
         const allOutOfScope: readonly (readonly StudentExpenseCost[])[] = [
             [
-                {qualifiedExpenses: 0, federalCost: 250, stateCost: 0, outOfScopeForVITA: true},
-                {qualifiedExpenses: 4_000, federalCost: 100, stateCost: 0, outOfScopeForVITA: true},
+                {aotcQualifiedExpenses: 0, federalCost: 250, stateCost: 0, outOfScopeForVITA: true},
+                {aotcQualifiedExpenses: 4_000, federalCost: 100, stateCost: 0, outOfScopeForVITA: true},
             ],
         ];
 
@@ -327,7 +327,7 @@ describe("AotcResult", () => {
         expect(setOptimalAotcInputs).toHaveBeenLastCalledWith({
             agi: 80_000,
             refundableIneligible: false,
-            students: [{qualifiedExpenses: 2_000}],
+            students: [{aotcQualifiedExpenses: 2_000}],
         });
 
         rerender(<AotcResult {...props} claimantAgi={500_000}/>);
@@ -335,7 +335,7 @@ describe("AotcResult", () => {
         expect(setOptimalAotcInputs).toHaveBeenLastCalledWith({
             agi: 500_000,
             refundableIneligible: false,
-            students: [{qualifiedExpenses: 0}],
+            students: [{aotcQualifiedExpenses: 0}],
         });
     });
 
@@ -357,9 +357,9 @@ describe("AotcResult", () => {
             <AotcResult
                 {...defaultProps({
                     studentExpenseCosts: [[
-                        {qualifiedExpenses: 0, federalCost: 100, stateCost: 50, outOfScopeForVITA: false},
-                        {qualifiedExpenses: 2_000, federalCost: 200, stateCost: 75, outOfScopeForVITA: false},
-                        {qualifiedExpenses: 4_000, federalCost: 500, stateCost: 300, outOfScopeForVITA: false},
+                        {aotcQualifiedExpenses: 0, federalCost: 100, stateCost: 50, outOfScopeForVITA: false},
+                        {aotcQualifiedExpenses: 2_000, federalCost: 200, stateCost: 75, outOfScopeForVITA: false},
+                        {aotcQualifiedExpenses: 4_000, federalCost: 500, stateCost: 300, outOfScopeForVITA: false},
                     ]],
                 })}
             />,

@@ -34,10 +34,10 @@ vi.mock("recharts", async (importOriginal) => {
 });
 
 const samplePoints: StudentCostChartPoint[] = [
-    {qualifiedExpenses: 100, cost: 0, federalCost: 0, stateCost: 0, credit: 100, outOfScopeForVITA: false},
-    {qualifiedExpenses: 2000, cost: 132, federalCost: 132, stateCost: 0, credit: 2000, outOfScopeForVITA: false},
-    {qualifiedExpenses: 4000, cost: 352, federalCost: 352, stateCost: 0, credit: 2500, outOfScopeForVITA: false},
-    {qualifiedExpenses: 5000, cost: 462, federalCost: 462, stateCost: 0, credit: 2500, outOfScopeForVITA: false},
+    {aotcQualifiedExpenses: 100, cost: 0, federalCost: 0, stateCost: 0, credit: 100, outOfScopeForVITA: false},
+    {aotcQualifiedExpenses: 2000, cost: 132, federalCost: 132, stateCost: 0, credit: 2000, outOfScopeForVITA: false},
+    {aotcQualifiedExpenses: 4000, cost: 352, federalCost: 352, stateCost: 0, credit: 2500, outOfScopeForVITA: false},
+    {aotcQualifiedExpenses: 5000, cost: 462, federalCost: 462, stateCost: 0, credit: 2500, outOfScopeForVITA: false},
 ];
 
 describe("StudentCostChart", () => {
@@ -89,7 +89,7 @@ describe("StudentCostChart", () => {
 
         const updatedPoints: StudentCostChartPoint[] = [
             {
-                qualifiedExpenses: 1000,
+                aotcQualifiedExpenses: 1000,
                 cost: 200,
                 federalCost: 200,
                 stateCost: 0,
@@ -97,7 +97,7 @@ describe("StudentCostChart", () => {
                 outOfScopeForVITA: false
             },
             {
-                qualifiedExpenses: 4000,
+                aotcQualifiedExpenses: 4000,
                 cost: 500,
                 federalCost: 500,
                 stateCost: 0,
@@ -116,9 +116,16 @@ describe("StudentCostChart", () => {
 
     it("shows a federal-only line and total, federal, and state costs in the hover when state costs exist", async () => {
         const pointsWithStateCost: StudentCostChartPoint[] = [
-            {qualifiedExpenses: 100, cost: 100, federalCost: 80, stateCost: 20, credit: 100, outOfScopeForVITA: false},
             {
-                qualifiedExpenses: 2000,
+                aotcQualifiedExpenses: 100,
+                cost: 100,
+                federalCost: 80,
+                stateCost: 20,
+                credit: 100,
+                outOfScopeForVITA: false
+            },
+            {
+                aotcQualifiedExpenses: 2000,
                 cost: 300,
                 federalCost: 220,
                 stateCost: 80,
@@ -149,9 +156,16 @@ describe("StudentCostChart", () => {
 
     it("uses distinct line patterns for federal-only cost and AOTC", async () => {
         const pointsWithStateCost: StudentCostChartPoint[] = [
-            {qualifiedExpenses: 100, cost: 100, federalCost: 80, stateCost: 20, credit: 100, outOfScopeForVITA: false},
             {
-                qualifiedExpenses: 2000,
+                aotcQualifiedExpenses: 100,
+                cost: 100,
+                federalCost: 80,
+                stateCost: 20,
+                credit: 100,
+                outOfScopeForVITA: false
+            },
+            {
+                aotcQualifiedExpenses: 2000,
                 cost: 300,
                 federalCost: 220,
                 stateCost: 80,
@@ -191,7 +205,7 @@ describe("computeAlignedDomains", () => {
     it("does not anchor axes to 0 when values sit well above 0", () => {
         const elevatedPoints: StudentCostChartPoint[] = [
             {
-                qualifiedExpenses: 2000,
+                aotcQualifiedExpenses: 2000,
                 cost: 8000,
                 federalCost: 8000,
                 stateCost: 0,
@@ -199,7 +213,7 @@ describe("computeAlignedDomains", () => {
                 outOfScopeForVITA: false
             },
             {
-                qualifiedExpenses: 4000,
+                aotcQualifiedExpenses: 4000,
                 cost: 8500,
                 federalCost: 8500,
                 stateCost: 0,

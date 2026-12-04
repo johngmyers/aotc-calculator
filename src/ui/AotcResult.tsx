@@ -89,7 +89,7 @@ export function AotcResult({
             const candidates = studentExpenseCosts[i];
             const baseline = candidates[0];
             const chosen = candidates.find(
-                (c) => c.qualifiedExpenses === optStudent.qualifiedExpenses,
+                (c) => c.aotcQualifiedExpenses === optStudent.aotcQualifiedExpenses,
             );
 
             const baseFederalCost = baseline && !("errorCode" in baseline) ? baseline.federalCost : 0;
@@ -105,13 +105,13 @@ export function AotcResult({
                     return [];
                 }
                 if (stayWithinVitaScope && studentExpenseCost.outOfScopeForVITA &&
-                    studentExpenseCost.qualifiedExpenses !== optStudent.qualifiedExpenses) {
+                    studentExpenseCost.aotcQualifiedExpenses !== optStudent.aotcQualifiedExpenses) {
                     return [];
                 }
                 const pointInput: AotcInput = {
                     ...optimalInput,
                     students: optimalInput.students.map((value, optIdx) =>
-                        i === optIdx ? {qualifiedExpenses: studentExpenseCost.qualifiedExpenses} : value,
+                        i === optIdx ? {aotcQualifiedExpenses: studentExpenseCost.aotcQualifiedExpenses} : value,
                     ),
                 };
                 const pointAotcResult = calculateAotc(claimantTaxRules, pointInput);
@@ -119,7 +119,7 @@ export function AotcResult({
                     pointAotcResult.refundableCredit +
                     Math.min(usableTaxHeadroom, pointAotcResult.nonrefundableCredit);
                 return [{
-                    qualifiedExpenses: studentExpenseCost.qualifiedExpenses,
+                    aotcQualifiedExpenses: studentExpenseCost.aotcQualifiedExpenses,
                     cost: studentExpenseCost.federalCost + studentExpenseCost.stateCost,
                     federalCost: studentExpenseCost.federalCost,
                     stateCost: studentExpenseCost.stateCost,
@@ -130,7 +130,7 @@ export function AotcResult({
 
             return {
                 studentName: studentNames[i],
-                qualifiedExpenses: optStudent.qualifiedExpenses,
+                aotcQualifiedExpenses: optStudent.aotcQualifiedExpenses,
                 cost: chosenCost,
                 incrementalCost: federalIncrementalCost + stateIncrementalCost,
                 federalIncrementalCost,
@@ -186,7 +186,7 @@ export function AotcResult({
                 {evaluation.perStudent.map((student, idx) => (
                     <li key={idx}>
                         <strong>{student.studentName}</strong>: {t("resultsQualifiedExpenses")}{" "}
-                        {formatWholeDollars(student.qualifiedExpenses)}, {t("resultsIncrementalCost")}{" "}
+                        {formatWholeDollars(student.aotcQualifiedExpenses)}, {t("resultsIncrementalCost")}{" "}
                         {formatWholeDollars(student.incrementalCost)}
                         {incrementalCostBreakdown(t, student.federalIncrementalCost, student.stateIncrementalCost)}
                     </li>

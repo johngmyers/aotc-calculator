@@ -3,7 +3,7 @@ import {CartesianGrid, ComposedChart, Legend, Line, ResponsiveContainer, Tooltip
 import {Translator} from "./i18n.js";
 
 export type StudentCostChartPoint = {
-    qualifiedExpenses: number;
+    aotcQualifiedExpenses: number;
     cost: number;
     federalCost: number;
     stateCost: number;
@@ -140,7 +140,7 @@ export const StudentCostChart = memo(function StudentCostChart({
 
     const {chartData, costDomain, creditDomain, costTicks, creditTicks} = useMemo(() => {
         const mapped = deferredPoints.map((pt) => ({
-            qualifiedExpenses: pt.qualifiedExpenses,
+            aotcQualifiedExpenses: pt.aotcQualifiedExpenses,
             cost: pt.cost,
             federalCost: pt.federalCost,
             stateCost: pt.stateCost,
@@ -165,7 +165,7 @@ export const StudentCostChart = memo(function StudentCostChart({
                 <ComposedChart data={chartData} margin={{top: 16, right: 32, left: 24, bottom: 28}}>
                     <CartesianGrid strokeDasharray="3 3"/>
                     <XAxis
-                        dataKey="qualifiedExpenses"
+                        dataKey="aotcQualifiedExpenses"
                         type="number"
                         domain={["dataMin", "dataMax"]}
                         tickFormatter={formatCurrency}

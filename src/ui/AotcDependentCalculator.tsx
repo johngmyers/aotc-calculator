@@ -86,7 +86,7 @@ export function AotcDependentCalculator({
     }, []);
     const [studentExpenseCosts, setStudentExpenseCosts] = useState<StudentExpenseCost[][]>(() =>
         Array.from({length: MAX_STUDENTS}, () => [{
-            qualifiedExpenses: 0,
+            aotcQualifiedExpenses: 0,
             federalCost: 0,
             stateCost: 0,
             outOfScopeForVITA: false,
@@ -278,7 +278,7 @@ export function AotcDependentCalculator({
             const aotcResult = calculateAotc(claimantTaxRules, {
                 agi: claimantAgi ?? 0,
                 refundableIneligible: claimantRefundableIneligible,
-                students: [{qualifiedExpenses: 100_000}],
+                students: [{aotcQualifiedExpenses: 100_000}],
             });
 
             if (
