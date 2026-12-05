@@ -1,6 +1,7 @@
 import {afterEach, describe, expect, it, vi} from "vitest";
 import {cleanup, fireEvent, render, screen, within} from "@testing-library/react";
 import {type StudentExpenseCost} from "../../src/calc/optimizeAotc.js";
+import {FederalRules} from "../../src/rules/federal.js";
 import {StudentSection} from "../../src/ui/StudentSection.js";
 import {getTranslator, Translator} from "../../src/ui/i18n.js";
 import {makePigLatinTranslator} from "./pigLatin.js";
@@ -747,6 +748,153 @@ describe("StudentSection", () => {
         expect(blindCosts[0].stateCost).toBe(baselineStateCost);
     });
 
+    it("places the base AOTC cost in the first slot", () => {
+        const pig = makePigLatinTranslator();
+        const onExpenseCostsChange = vi.fn();
+        render(
+            <StudentSection
+                {...DEFAULT_PROPS}
+                studentNumber={1}
+                hidden={false}
+                stayWithinVitaScope={false}
+                onNameChange={vi.fn()}
+                onExpenseCostsChange={onExpenseCostsChange}
+                llcRules={FederalRules[2026]?.single?.llc}
+                t={pig}
+            />,
+        );
+
+        fireEvent.change(screen.getByLabelText("AGI-ay"), {target: {value: "50000"}});
+        fireEvent.change(screen.getByLabelText("AOTC-ay-ualifiedqay educationyay expensesyay"), {
+            target: {value: "1000"},
+        });
+        fireEvent.change(screen.getByLabelText("LLC-ay-ualifiedqay educationyay expensesyay"), {
+            target: {value: "1000"},
+        });
+
+        const costs = onExpenseCostsChange.mock.calls.at(-1)?.[0] as StudentExpenseCost[] | undefined;
+        assertCalculatedCosts(costs);
+        expect(costs).toHaveLength(2);
+        expect(costs[0]).toMatchObject({
+            aotcQualifiedExpenses: 1000,
+        });
+        expect(costs[1]).toMatchObject({llcQualifiedExpenses: 1000});
+        expect(costs[1]).not.toHaveProperty("aotcQualifiedExpenses");
+    });
+
+    it("includes the first out-of-scope LLC expense point when staying within VITA scope", () => {
+        const pig = makePigLatinTranslator();
+        const onExpenseCostsChange = vi.fn();
+        render(
+            <StudentSection
+                {...DEFAULT_PROPS}
+                studentNumber={1}
+                hidden={false}
+                stayWithinVitaScope={true}
+                onNameChange={vi.fn()}
+                onExpenseCostsChange={onExpenseCostsChange}
+                llcRules={FederalRules[2026]?.single?.llc}
+                t={pig}
+            />,
+        );
+
+        fireEvent.click(screen.getByLabelText("Eligibleyay orfay AOTC-ay"));
+        fireEvent.change(screen.getByLabelText("AGI-ay"), {target: {value: "0"}});
+        fireEvent.change(
+            screen.getByLabelText("LLC-ay-ualifiedqay educationyay expensesyay"),
+            {target: {value: "1000"}},
+        );
+        fireEvent.change(
+            screen.getByLabelText("Axtay-eefray olarshipsschay iftableshay otay LLC-ay-ualifiedqay expensesyay"),
+            {target: {value: "4000"}},
+        );
+
+        const costs = onExpenseCostsChange.mock.calls.at(-1)?.[0] as StudentExpenseCost[] | undefined;
+        assertCalculatedCosts(costs);
+        const llcCosts = costs.filter((cost) => cost.llcQualifiedExpenses !== undefined);
+        expect(llcCosts.length).toBeGreaterThan(1);
+        expect(llcCosts[0]).toMatchObject({llcQualifiedExpenses: 1000, outOfScopeForVITA: false});
+        expect(llcCosts.filter((cost) => cost.outOfScopeForVITA)).toHaveLength(1);
+        expect(llcCosts.at(-1)).toMatchObject({outOfScopeForVITA: true});
+        expect(llcCosts.slice(0, -1).every((cost) => !cost.outOfScopeForVITA)).toBe(true);
+        expect(llcCosts.map((cost) => cost.llcQualifiedExpenses)).toEqual(
+            Array.from({length: llcCosts.length}, (_, index) => 1000 + index),
+        );
+        expect(llcCosts.every((cost) => !("aotcQualifiedExpenses" in cost))).toBe(true);
+    });
+
+    it("keeps only the base LLC point when its base return is out of VITA scope", () => {
+        const pig = makePigLatinTranslator();
+        const onExpenseCostsChange = vi.fn();
+        render(
+            <StudentSection
+                {...DEFAULT_PROPS}
+                studentNumber={1}
+                hidden={false}
+                stayWithinVitaScope={true}
+                onNameChange={vi.fn()}
+                onExpenseCostsChange={onExpenseCostsChange}
+                llcRules={FederalRules[2026]?.single?.llc}
+                t={pig}
+            />,
+        );
+
+        fireEvent.change(screen.getByLabelText("AGI-ay"), {target: {value: "3000"}});
+        fireEvent.change(screen.getByLabelText("AOTC-ay-ualifiedqay educationyay expensesyay"), {
+            target: {value: "1000"},
+        });
+        fireEvent.change(
+            screen.getByLabelText("LLC-ay-ualifiedqay educationyay expensesyay"),
+            {target: {value: "1000"}},
+        );
+        fireEvent.change(
+            screen.getByLabelText("Axtay-eefray olarshipsschay iftableshay otay LLC-ay-ualifiedqay expensesyay"),
+            {target: {value: "1000"}},
+        );
+
+        const costs = onExpenseCostsChange.mock.calls.at(-1)?.[0] as StudentExpenseCost[] | undefined;
+        assertCalculatedCosts(costs);
+        expect(costs).toHaveLength(2);
+        expect(costs[0]).toMatchObject({aotcQualifiedExpenses: 1000, outOfScopeForVITA: true});
+        expect(costs[1]).toMatchObject({llcQualifiedExpenses: 1000, outOfScopeForVITA: true});
+        expect(costs[1]).not.toHaveProperty("aotcQualifiedExpenses");
+    });
+
+    it("emits only LLC cost entries when the student is not AOTC-eligible", () => {
+        const pig = makePigLatinTranslator();
+        const onExpenseCostsChange = vi.fn();
+        render(
+            <StudentSection
+                {...DEFAULT_PROPS}
+                studentNumber={1}
+                hidden={false}
+                stayWithinVitaScope={false}
+                llcRules={FederalRules[2026]?.single?.llc}
+                onNameChange={vi.fn()}
+                onExpenseCostsChange={onExpenseCostsChange}
+                t={pig}
+            />,
+        );
+
+        fireEvent.click(screen.getByLabelText("Eligibleyay orfay AOTC-ay"));
+        fireEvent.change(screen.getByLabelText("AGI-ay"), {target: {value: "50000"}});
+        fireEvent.change(screen.getByLabelText("LLC-ay-ualifiedqay educationyay expensesyay"), {
+            target: {value: "1000"},
+        });
+        fireEvent.change(
+            screen.getByLabelText("Axtay-eefray olarshipsschay iftableshay otay LLC-ay-ualifiedqay expensesyay"),
+            {target: {value: "2"}},
+        );
+
+        const costs = onExpenseCostsChange.mock.calls.at(-1)?.[0] as StudentExpenseCost[] | undefined;
+        assertCalculatedCosts(costs);
+        expect(costs).toHaveLength(3);
+
+        const llcCosts = costs.filter((cost) => cost.llcQualifiedExpenses !== undefined);
+        expect(llcCosts.map((cost) => cost.llcQualifiedExpenses)).toEqual([1000, 1001, 1002]);
+        expect(llcCosts.every((cost) => !("aotcQualifiedExpenses" in cost))).toBe(true);
+    });
+
 });
 
 type NumericLineFieldSpec = {
@@ -1069,6 +1217,7 @@ describe("StudentSection numeric line fields", () => {
         const cappedCosts = onExpenseCostsChange.mock.calls.at(-1)?.[0] as StudentExpenseCost[];
         expect(cappedCosts).toHaveLength(501);
         expect(cappedCosts[0].aotcQualifiedExpenses).toBe(3_500);
+        expect(cappedCosts[1].aotcQualifiedExpenses).toBe(3_501);
         expect(cappedCosts.at(-1)?.aotcQualifiedExpenses).toBe(4_000);
 
         fireEvent.change(screen.getByLabelText("AOTC-ay-ualifiedqay educationyay expensesyay"), {
@@ -1444,7 +1593,7 @@ describe("StudentSection numeric line fields", () => {
         expect(stateSingleParentCosts[0].stateCost).not.toBe(sameAsFederalCosts[0].stateCost);
     });
 
-    it("hides AOTC expense inputs and pins qualified expenses to zero when the student is ineligible for AOTC", () => {
+    it("hides AOTC expense inputs and emits LLC costs when the student is ineligible for AOTC", () => {
         const pig = makePigLatinTranslator();
         const onExpenseCostsChange = vi.fn();
         render(
@@ -1455,6 +1604,7 @@ describe("StudentSection numeric line fields", () => {
                 stayWithinVitaScope={false}
                 onNameChange={vi.fn()}
                 onExpenseCostsChange={onExpenseCostsChange}
+                llcRules={FederalRules[2026]?.single?.llc}
                 t={pig}
             />,
         );
@@ -1472,7 +1622,9 @@ describe("StudentSection numeric line fields", () => {
 
         const eligibleCosts = onExpenseCostsChange.mock.calls.at(-1)?.[0] as StudentExpenseCost[] | undefined;
         assertCalculatedCosts(eligibleCosts);
+        expect(eligibleCosts).toHaveLength(2);
         expect(eligibleCosts[0].aotcQualifiedExpenses).toBe(2500);
+        expect(eligibleCosts[1]).toHaveProperty("llcQualifiedExpenses", 0);
 
         fireEvent.click(eligibleForAotc);
 
@@ -1482,7 +1634,8 @@ describe("StudentSection numeric line fields", () => {
         const ineligibleCosts = onExpenseCostsChange.mock.calls.at(-1)?.[0] as StudentExpenseCost[] | undefined;
         assertCalculatedCosts(ineligibleCosts);
         expect(ineligibleCosts).toHaveLength(1);
-        expect(ineligibleCosts[0].aotcQualifiedExpenses).toBe(0);
+        expect(ineligibleCosts[0]).toHaveProperty("llcQualifiedExpenses", 0);
+        expect(ineligibleCosts[0]).not.toHaveProperty("aotcQualifiedExpenses");
     });
 
     it("renders LLC expense inputs below the AOTC expense inputs", () => {

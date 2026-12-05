@@ -2,7 +2,7 @@ import {cleanup, render, screen, within} from "@testing-library/react";
 import {afterEach, describe, expect, it, vi} from "vitest";
 import {AotcResult} from "../../src/ui/AotcResult.js";
 import {FederalRules} from "../../src/rules/federal.js";
-import type {StudentExpenseCost} from "../../src/calc/optimizeAotc.js";
+import type {StudentExpenseCost, StudentExpenseCosts} from "../../src/calc/optimizeAotc.js";
 import type {AotcInput} from "../../src/calc/calculateAotc.js";
 import {makePigLatinTranslator} from "./pigLatin.js";
 
@@ -29,7 +29,7 @@ function defaultProps(
                 {aotcQualifiedExpenses: 2_000, federalCost: 150, stateCost: 50, outOfScopeForVITA: false},
                 {aotcQualifiedExpenses: 4_000, federalCost: 500, stateCost: 300, outOfScopeForVITA: false},
             ],
-        ] as readonly (readonly StudentExpenseCost[])[],
+        ] as readonly StudentExpenseCosts[],
         setOptimalAotcInputs: vi.fn<(nextInputs: AotcInput) => void>(),
         t: makePigLatinTranslator(),
         ...overrides,
@@ -166,7 +166,7 @@ describe("AotcResult", () => {
     });
 
     it("respects stayWithinVitaScope when selecting optimal expenses", () => {
-        const studentExpenseCosts: readonly (readonly StudentExpenseCost[])[] = [
+        const studentExpenseCosts: readonly StudentExpenseCosts[] = [
             [
                 {aotcQualifiedExpenses: 0, federalCost: 0, stateCost: 0, outOfScopeForVITA: false},
                 {aotcQualifiedExpenses: 1_000, federalCost: 100, stateCost: 0, outOfScopeForVITA: false},
@@ -284,7 +284,7 @@ describe("AotcResult", () => {
     });
 
     it("falls back to base expenses and keeps only the baseline point in the graph when all candidates are out of scope", () => {
-        const allOutOfScope: readonly (readonly StudentExpenseCost[])[] = [
+        const allOutOfScope: readonly StudentExpenseCosts[] = [
             [
                 {aotcQualifiedExpenses: 0, federalCost: 250, stateCost: 0, outOfScopeForVITA: true},
                 {aotcQualifiedExpenses: 4_000, federalCost: 100, stateCost: 0, outOfScopeForVITA: true},
@@ -369,5 +369,29 @@ describe("AotcResult", () => {
         const item = within(section).getByRole("listitem");
         expect(item.textContent).toContain("Incrementalyay ostcay $125 ($100 ederalfay, $25 atestay)");
         expect(section.textContent).toContain("Otaltay incrementalyay ostcay: $125 ($100 ederalfay, $25 atestay)");
+    });
+
+    it("ignores LLC-only expense entries when selecting and charting AOTC options", () => {
+        const setOptimalAotcInputs = vi.fn<(nextInputs: AotcInput) => void>();
+        render(
+            <AotcResult
+                {...defaultProps({
+                    setOptimalAotcInputs,
+                    studentExpenseCosts: [[
+                        {aotcQualifiedExpenses: 0, federalCost: 0, stateCost: 0, outOfScopeForVITA: false},
+                        {llcQualifiedExpenses: 4000, federalCost: 0, stateCost: 0, outOfScopeForVITA: false},
+                        {aotcQualifiedExpenses: 2_000, federalCost: 150, stateCost: 50, outOfScopeForVITA: false},
+                    ]],
+                })}
+            />,
+        );
+
+        expect(setOptimalAotcInputs).toHaveBeenLastCalledWith({
+            agi: 80_000,
+            refundableIneligible: false,
+            students: [{aotcQualifiedExpenses: 2_000}],
+        });
+        expect(screen.getByRole("region", {name: "Esultsray"}).textContent)
+            .toContain("Ualifiedqay AOTC-ay expensesyay $2,000");
     });
 });

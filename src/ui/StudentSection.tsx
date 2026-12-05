@@ -4,7 +4,8 @@ import {wrapNodes} from "./wrapNodes.js";
 import {FederalRules, FederalTaxYear, FilingStatus} from "../rules/federal.js";
 import {IntegerInput, valueRequired} from "./IntegerInput.js";
 import {HelpTooltip} from "./HelpTooltip.js";
-import {calculateTaxes, GrossIncome} from "../calc/calculateTaxes.js";
+import {calculateTaxes, GrossIncome, TaxError} from "../calc/calculateTaxes.js";
+import type {LlcRules} from "../calc/calculateLlc.js";
 import {areStudentExpenseCostsEqual, StudentExpenseCost} from "../calc/optimizeAotc.js";
 import {getFederalLineRevision} from "../rules/federalLines.js";
 import {SubjectToKiddieTax} from "./SubjectToKiddieTax.js";
@@ -18,6 +19,7 @@ export interface StudentSectionProps {
     hidden: boolean
     stayWithinVitaScope: boolean
     taxYear: FederalTaxYear
+    llcRules?: LlcRules
     expensesCap: number
     onNameChange: (name: string) => void
     onExpenseCostsChange: (expenseCosts: StudentExpenseCost[]) => void
@@ -40,7 +42,10 @@ function getEffectiveStudentName(
 }
 
 interface ComputeStudentExpenseCostsProps {
+    stayWithinVitaScope: boolean
+    aotcEligible: boolean
     taxYear: FederalTaxYear
+    llcRules?: LlcRules
     expensesCap: number
     filingStatus: FilingStatus
     stateTaxRules: StateTaxRules
@@ -48,10 +53,18 @@ interface ComputeStudentExpenseCostsProps {
     baseStateGrossIncome: GrossIncome
     minAotcExpenses: number
     maxAdditionalAotcScholarships: number
+    minLlcExpenses: number
+    maxAdditionalLlcScholarships: number
 }
 
+type AotcExpenseCost = Extract<StudentExpenseCost, { aotcQualifiedExpenses: number }>;
+type LlcExpenseCost = Extract<StudentExpenseCost, { llcQualifiedExpenses: number }>;
+
 function computeStudentExpenseCosts({
+                                        stayWithinVitaScope,
+                                        aotcEligible,
                                         taxYear,
+                                        llcRules,
                                         expensesCap,
                                         filingStatus,
                                         stateTaxRules,
@@ -59,6 +72,8 @@ function computeStudentExpenseCosts({
                                         baseStateGrossIncome,
                                         minAotcExpenses,
                                         maxAdditionalAotcScholarships,
+                                        minLlcExpenses,
+                                        maxAdditionalLlcScholarships,
                                     }: ComputeStudentExpenseCostsProps): StudentExpenseCost[] {
     const taxRules = FederalRules[taxYear]?.[filingStatus];
     if (!taxRules) {
@@ -71,23 +86,34 @@ function computeStudentExpenseCosts({
     }
 
     const maxShiftableAotcExpenses = Math.max(0, expensesCap - minAotcExpenses);
-
-    return Array.from(
-        {length: 1 + Math.min(maxAdditionalAotcScholarships, maxShiftableAotcExpenses)},
-        (_, i): StudentExpenseCost => {
-            const federalGrossIncome = {
-                ...baseFederalGrossIncome,
-                agi: baseFederalGrossIncome.agi + i,
-                taxableScholarships: (baseFederalGrossIncome.taxableScholarships ?? 0) + i,
-            }
-            const federalOutcome = calculateTaxes(taxRules, federalGrossIncome);
-            if ("errorCode" in federalOutcome) {
-                return {
-                    aotcQualifiedExpenses: minAotcExpenses + i,
-                    ...federalOutcome,
-                };
-            }
-
+    const maxAdditionalAotcExpenseShift = aotcEligible
+        ? Math.min(maxAdditionalAotcScholarships, maxShiftableAotcExpenses)
+        : -1;
+    const maxAdditionalLlcExpenseShift = llcRules
+        ? maxAdditionalLlcScholarships
+        : 0;
+    const maxAdditionalScholarshipShift = Math.max(
+        maxAdditionalAotcExpenseShift,
+        maxAdditionalLlcExpenseShift,
+    );
+    const aotcExpenseCosts: AotcExpenseCost[] = [];
+    const llcExpenseCosts: LlcExpenseCost[] = [];
+    let includedOutOfScopeLlcPoint = false;
+    for (let i = 0; i <= maxAdditionalScholarshipShift; i++) {
+        const federalGrossIncome = {
+            ...baseFederalGrossIncome,
+            agi: baseFederalGrossIncome.agi + i,
+            taxableScholarships: (baseFederalGrossIncome.taxableScholarships ?? 0) + i,
+        };
+        const federalOutcome = calculateTaxes(taxRules, federalGrossIncome);
+        let taxCost: TaxError | {
+            federalCost: number
+            stateCost: number
+            outOfScopeForVITA: boolean
+        };
+        if ("errorCode" in federalOutcome) {
+            taxCost = federalOutcome;
+        } else {
             const stateGrossIncome = {
                 ...baseStateGrossIncome,
                 federalAgi: federalGrossIncome.agi,
@@ -96,19 +122,45 @@ function computeStudentExpenseCosts({
             };
             const stateOutcome = calculateTaxes(stateTaxRules, stateGrossIncome);
             if ("errorCode" in stateOutcome) {
-                return {
-                    aotcQualifiedExpenses: minAotcExpenses + i,
-                    ...stateOutcome,
+                taxCost = stateOutcome;
+            } else {
+                taxCost = {
+                    federalCost: federalOutcome.tax,
+                    stateCost: stateOutcome.tax,
+                    outOfScopeForVITA: federalOutcome.outOfScopeForVITA || stateOutcome.outOfScopeForVITA,
                 };
             }
+        }
 
-            return {
+        if (i <= maxAdditionalAotcExpenseShift) {
+            aotcExpenseCosts.push({
                 aotcQualifiedExpenses: minAotcExpenses + i,
-                federalCost: federalOutcome.tax,
-                stateCost: stateOutcome.tax,
-                outOfScopeForVITA: federalOutcome.outOfScopeForVITA || stateOutcome.outOfScopeForVITA,
+                ...taxCost,
+            });
+        }
+
+        if (
+            !llcRules ||
+            i > maxAdditionalLlcExpenseShift
+        ) {
+            continue;
+        }
+        const llcPointOutOfScopeForVITA =
+            !("errorCode" in taxCost) && taxCost.outOfScopeForVITA;
+        if (stayWithinVitaScope && llcPointOutOfScopeForVITA) {
+            if (includedOutOfScopeLlcPoint) {
+                continue;
             }
+            includedOutOfScopeLlcPoint = true;
+        }
+
+        llcExpenseCosts.push({
+            llcQualifiedExpenses: minLlcExpenses + i,
+            ...taxCost,
         });
+    }
+
+    return [...aotcExpenseCosts, ...llcExpenseCosts];
 }
 
 export function StudentSection({
@@ -116,6 +168,7 @@ export function StudentSection({
                                    hidden,
                                    stayWithinVitaScope,
                                    taxYear,
+                                   llcRules,
                                    expensesCap,
                                    onNameChange,
                                    onExpenseCostsChange,
@@ -265,7 +318,10 @@ export function StudentSection({
                 parent: stateParent,
             };
             return computeStudentExpenseCosts({
+                stayWithinVitaScope,
+                aotcEligible: eligibleForAotc,
                 taxYear,
+                llcRules,
                 expensesCap,
                 filingStatus,
                 stateTaxRules,
@@ -273,6 +329,8 @@ export function StudentSection({
                 baseStateGrossIncome,
                 minAotcExpenses: eligibleForAotc ? minAotcExpenses ?? 0 : 0,
                 maxAdditionalAotcScholarships: eligibleForAotc ? maxAdditionalAotcScholarships ?? 0 : 0,
+                minLlcExpenses: minLlcExpenses ?? 0,
+                maxAdditionalLlcScholarships: maxAdditionalLlcScholarships ?? 0,
             });
         })();
 
@@ -281,7 +339,9 @@ export function StudentSection({
             onExpenseCostsChange(nextPoints);
         }
     }, [
+        stayWithinVitaScope,
         taxYear,
+        llcRules,
         expensesCap,
         filingStatus,
         isBlind,
@@ -299,6 +359,8 @@ export function StudentSection({
         eligibleForAotc,
         minAotcExpenses,
         maxAdditionalAotcScholarships,
+        minLlcExpenses,
+        maxAdditionalLlcScholarships,
         cashGiftsToPublicCharities,
         otherCharitableContributions,
         medicalExpenses,

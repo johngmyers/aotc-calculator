@@ -1,12 +1,18 @@
+import type {FederalTaxRules} from "./calculateTaxes.js";
 import {TaxError} from "./calculateTaxes.js";
 import {AotcInput, calculateAotc} from "./calculateAotc.js";
-import type {FederalTaxRules} from "./calculateTaxes.js";
 
-export type StudentExpenseCost = { aotcQualifiedExpenses: number } & (TaxError | {
+export type StudentExpenseCost = (
+    | { aotcQualifiedExpenses: number; llcQualifiedExpenses?: never }
+    | { aotcQualifiedExpenses?: never; llcQualifiedExpenses: number }
+    ) & (TaxError | {
     federalCost: number
     stateCost: number
     outOfScopeForVITA: boolean
 });
+
+export type BaseAotcExpenseCost = Extract<StudentExpenseCost, { aotcQualifiedExpenses: number }>;
+export type StudentExpenseCosts = readonly [StudentExpenseCost, ...StudentExpenseCost[]];
 
 function isTaxError(value: StudentExpenseCost): value is StudentExpenseCost & TaxError {
     return "errorCode" in value;
@@ -23,6 +29,9 @@ export function areStudentExpenseCostsEqual(
         (point, i) => {
             const other = b[i];
             if (point.aotcQualifiedExpenses !== other.aotcQualifiedExpenses) {
+                return false;
+            }
+            if (point.llcQualifiedExpenses !== other.llcQualifiedExpenses) {
                 return false;
             }
 
@@ -51,7 +60,7 @@ export type OptimizeAotcParams = {
     tiMinusNonrefundable: number
     stayWithinVitaScope: boolean
     input: AotcInput
-    expenseCosts: readonly (readonly StudentExpenseCost[])[]
+    expenseCosts: readonly StudentExpenseCosts[]
 };
 
 export function optimizeAotc({
@@ -71,7 +80,7 @@ export function optimizeAotc({
             {length: expenseCosts.length},
             (_, i) => {
                 return {
-                    aotcQualifiedExpenses: expenseCosts[i][0].aotcQualifiedExpenses,
+                    aotcQualifiedExpenses: expenseCosts[i][0].aotcQualifiedExpenses ?? 0,
                 }
             }
         )
@@ -79,24 +88,33 @@ export function optimizeAotc({
 
     // todo: Make this work for more than one student. Currently it dumps all cost on earlier students.
     workingAotcInput.students.forEach((_, i) => {
-        let bestQualifiedExpenses = expenseCosts[i][0].aotcQualifiedExpenses;
+        const initialExpenseCost = expenseCosts[i][0];
+        let bestQualifiedExpenses = initialExpenseCost.aotcQualifiedExpenses ?? 0;
+        if (initialExpenseCost.aotcQualifiedExpenses === undefined) {
+            workingAotcInput.students[i] = {aotcQualifiedExpenses: bestQualifiedExpenses};
+            return;
+        }
         let bestBenefit = -1;
         for (const expenseCost of expenseCosts[i]) {
             if ("errorCode" in expenseCost) {
+                continue;
+            }
+            const qualifiedExpenses = expenseCost.aotcQualifiedExpenses;
+            if (qualifiedExpenses === undefined) {
                 continue;
             }
             if (stayWithinVitaScope && expenseCost.outOfScopeForVITA) {
                 continue;
             }
             workingAotcInput.students[i] = {
-                aotcQualifiedExpenses: expenseCost.aotcQualifiedExpenses,
+                aotcQualifiedExpenses: qualifiedExpenses,
             };
 
             const aotcResult = calculateAotc(rules, workingAotcInput);
             const credit = aotcResult.refundableCredit + Math.min(tiMinusNonrefundable, aotcResult.nonrefundableCredit);
             const benefit = credit - expenseCost.federalCost - expenseCost.stateCost;
             if (benefit > bestBenefit) {
-                bestQualifiedExpenses = expenseCost.aotcQualifiedExpenses
+                bestQualifiedExpenses = qualifiedExpenses
                 bestBenefit = benefit;
             }
         }

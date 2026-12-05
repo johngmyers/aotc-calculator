@@ -8,12 +8,18 @@ import {getFederalLineRevision} from "../rules/federalLines.js";
 import {IntegerInput, valueRequired} from "./IntegerInput.js";
 import {AotcInput, calculateAotc} from "../calc/calculateAotc.js";
 import {StudentSection, type StudentSectionErrorResult} from "./StudentSection.js";
-import {StudentExpenseCost} from "../calc/optimizeAotc.js";
+import {StudentExpenseCost, StudentExpenseCosts} from "../calc/optimizeAotc.js";
 import {AotcResult} from "./AotcResult.js";
 import {ErrorResult} from "./ErrorResult.js";
 import {FilingStatusControl} from "./FilingStatusControl.js";
 
 const MAX_STUDENTS = 1;
+
+function haveStudentExpenseCosts(
+    expenseCosts: readonly (readonly StudentExpenseCost[])[],
+): expenseCosts is readonly StudentExpenseCosts[] {
+    return expenseCosts.length > 0 && expenseCosts.every((costs) => costs.length > 0);
+}
 
 export interface AotcDependentCalculatorProps {
     t?: Translator
@@ -85,12 +91,7 @@ export function AotcDependentCalculator({
         return handler;
     }, []);
     const [studentExpenseCosts, setStudentExpenseCosts] = useState<StudentExpenseCost[][]>(() =>
-        Array.from({length: MAX_STUDENTS}, () => [{
-            aotcQualifiedExpenses: 0,
-            federalCost: 0,
-            stateCost: 0,
-            outOfScopeForVITA: false,
-        }]),
+        Array.from({length: MAX_STUDENTS}, () => []),
     );
     const [studentErrorResults, setStudentErrorResults] = useState<
         Array<StudentSectionErrorResult | undefined>
@@ -312,6 +313,7 @@ export function AotcDependentCalculator({
                     hidden={ignoreRest}
                     stayWithinVitaScope={stayWithinVitaScope}
                     taxYear={taxYear as FederalTaxYear}
+                    llcRules={claimantTaxRules.llc}
                     expensesCap={claimantTaxRules.aotc?.secondTierCap ?? 1}
                     onNameChange={getStudentNameChangeHandler(index)}
                     onExpenseCostsChange={setStudentExpenseCostsAt(index)}
@@ -334,7 +336,10 @@ export function AotcDependentCalculator({
             }
         });
 
-        if (studentExpenseCosts.some((costs) => costs.length === 0)) {
+        const nonEmptyStudentExpenseCosts = haveStudentExpenseCosts(studentExpenseCosts)
+            ? studentExpenseCosts
+            : undefined;
+        if (!nonEmptyStudentExpenseCosts) {
             suppressResults = true;
         }
 
@@ -349,7 +354,7 @@ export function AotcDependentCalculator({
                     claimantTaxBeforeNonrefundableCredits={claimantTaxBeforeNonrefundableCredits!}
                     claimantNonrefundableCredits={claimantNonrefundableCredits ?? 0}
                     studentNames={studentNames}
-                    studentExpenseCosts={studentExpenseCosts}
+                    studentExpenseCosts={nonEmptyStudentExpenseCosts!}
                     setOptimalAotcInputs={setOptimalAotcInputs}
                     t={t}
                 />,

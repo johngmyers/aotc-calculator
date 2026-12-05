@@ -1,7 +1,7 @@
 import {useEffect, useId, useMemo, useRef} from "react";
 import {type AotcInput, calculateAotc} from "../calc/calculateAotc.js";
 import type {FederalTaxRules} from "../calc/calculateTaxes.js";
-import {optimizeAotc, type StudentExpenseCost} from "../calc/optimizeAotc.js";
+import {optimizeAotc, type StudentExpenseCosts} from "../calc/optimizeAotc.js";
 import {formatWholeDollars} from "./formatWholeDollars.js";
 import type {Translator} from "./i18n.js";
 import {StudentCostChart, type StudentCostChartPoint} from "./StudentCostChart.js";
@@ -14,7 +14,7 @@ export type AotcResultProps = {
     claimantTaxBeforeNonrefundableCredits: number;
     claimantNonrefundableCredits: number;
     studentNames: readonly string[];
-    studentExpenseCosts: readonly (readonly StudentExpenseCost[])[];
+    studentExpenseCosts: readonly StudentExpenseCosts[];
     setOptimalAotcInputs: (nextInputs: AotcInput) => void;
     t: Translator;
 };
@@ -104,14 +104,18 @@ export function AotcResult({
                 if ("errorCode" in studentExpenseCost) {
                     return [];
                 }
+                const aotcQualifiedExpenses = studentExpenseCost.aotcQualifiedExpenses;
+                if (aotcQualifiedExpenses === undefined) {
+                    return [];
+                }
                 if (stayWithinVitaScope && studentExpenseCost.outOfScopeForVITA &&
-                    studentExpenseCost.aotcQualifiedExpenses !== optStudent.aotcQualifiedExpenses) {
+                    aotcQualifiedExpenses !== optStudent.aotcQualifiedExpenses) {
                     return [];
                 }
                 const pointInput: AotcInput = {
                     ...optimalInput,
                     students: optimalInput.students.map((value, optIdx) =>
-                        i === optIdx ? {aotcQualifiedExpenses: studentExpenseCost.aotcQualifiedExpenses} : value,
+                        i === optIdx ? {aotcQualifiedExpenses} : value,
                     ),
                 };
                 const pointAotcResult = calculateAotc(claimantTaxRules, pointInput);
@@ -119,7 +123,7 @@ export function AotcResult({
                     pointAotcResult.refundableCredit +
                     Math.min(usableTaxHeadroom, pointAotcResult.nonrefundableCredit);
                 return [{
-                    aotcQualifiedExpenses: studentExpenseCost.aotcQualifiedExpenses,
+                    aotcQualifiedExpenses,
                     cost: studentExpenseCost.federalCost + studentExpenseCost.stateCost,
                     federalCost: studentExpenseCost.federalCost,
                     stateCost: studentExpenseCost.stateCost,

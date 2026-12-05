@@ -900,4 +900,23 @@ describe("Student section", () => {
             ),
         ).toBeNull();
     });
+
+    it("shows AOTC results when the student's expense candidates are LLC-only", () => {
+        render(<AotcDependentCalculator t={pig} now={new Date(2026, 11, 1)}/>);
+
+        fireEvent.change(screen.getAllByRole("textbox", {name: "AGI-ay"})[0], {
+            target: {value: "50000"},
+        });
+        fireEvent.change(screen.getAllByRole("textbox")[1], {target: {value: "10000"}});
+        fireEvent.click(screen.getByRole("checkbox", {name: "Eligibleyay orfay AOTC-ay"}));
+        fireEvent.change(screen.getAllByRole("textbox", {name: "AGI-ay"})[1], {
+            target: {value: "50000"},
+        });
+        fireEvent.change(screen.getByRole("textbox", {
+            name: "LLC-ay-ualifiedqay educationyay expensesyay",
+        }), {target: {value: "1000"}});
+
+        const results = screen.getByRole("region", {name: "Esultsray"});
+        expect(results.textContent).toContain("Ualifiedqay AOTC-ay expensesyay $0");
+    });
 });
