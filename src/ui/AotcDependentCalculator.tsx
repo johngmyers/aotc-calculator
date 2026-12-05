@@ -12,7 +12,7 @@ import type {
     OptimizedEducationInput,
     StudentExpenseCost,
     StudentExpenseCosts,
-} from "../calc/optimizeAotc.js";
+} from "../calc/optimizeEducation.js";
 import {AotcResult} from "./AotcResult.js";
 import {ErrorResult} from "./ErrorResult.js";
 import {FilingStatusControl} from "./FilingStatusControl.js";

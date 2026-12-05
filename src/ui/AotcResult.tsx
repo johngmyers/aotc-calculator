@@ -3,10 +3,10 @@ import {type AotcInput, calculateAotc} from "../calc/calculateAotc.js";
 import {calculateLlc} from "../calc/calculateLlc.js";
 import type {FederalTaxRules} from "../calc/calculateTaxes.js";
 import {
-    optimizeAotc,
+    optimizeEducation,
     type OptimizedEducationInput,
     type StudentExpenseCosts,
-} from "../calc/optimizeAotc.js";
+} from "../calc/optimizeEducation.js";
 import {formatWholeDollars} from "./formatWholeDollars.js";
 import type {Translator} from "./i18n.js";
 import {StudentCostChart, type StudentCostChartPoint} from "./StudentCostChart.js";
@@ -72,7 +72,7 @@ export function AotcResult({
             students: [],
         };
 
-        const optimalInput = optimizeAotc({
+        const optimalInput = optimizeEducation({
             rules: claimantTaxRules,
             tiMinusNonrefundable,
             stayWithinVitaScope,

@@ -1,5 +1,6 @@
 import type {FederalTaxRules, StudentExpense, TaxError} from "./calculateTaxes.js";
 import {AotcInput, calculateAotc} from "./calculateAotc.js";
+import {calculateLlc} from "./calculateLlc.js";
 
 export type StudentExpenseCost = StudentExpense & (TaxError | {
     federalCost: number
@@ -51,7 +52,7 @@ export function areStudentExpenseCostsEqual(
     )
 }
 
-export type OptimizeAotcParams = {
+export type OptimizeEducationParams = {
     rules: FederalTaxRules
     tiMinusNonrefundable: number
     stayWithinVitaScope: boolean
@@ -69,13 +70,13 @@ function toStudentExpense(expenseCost: StudentExpenseCost): StudentExpense {
         : {aotcQualifiedExpenses: expenseCost.aotcQualifiedExpenses};
 }
 
-export function optimizeAotc({
-                                 rules,
-                                 tiMinusNonrefundable,
-                                 stayWithinVitaScope,
-                                 input,
-                                 expenseCosts,
-                             }: OptimizeAotcParams): OptimizedEducationInput {
+export function optimizeEducation({
+                                      rules,
+                                      tiMinusNonrefundable,
+                                      stayWithinVitaScope,
+                                      input,
+                                      expenseCosts,
+                                  }: OptimizeEducationParams): OptimizedEducationInput {
     if (tiMinusNonrefundable < 0) {
         tiMinusNonrefundable = 0;
     }
@@ -87,28 +88,36 @@ export function optimizeAotc({
 
     // todo: Make this work for more than one student. Currently it dumps all cost on earlier students.
     workingInput.students.forEach((initialStudentExpense, i) => {
-        if (initialStudentExpense.llcQualifiedExpenses !== undefined) {
-            return;
-        }
         let bestStudentExpense: StudentExpense = initialStudentExpense;
-        let bestBenefit = -1;
+        let bestBenefit = Number.NEGATIVE_INFINITY;
+        const baseline = expenseCosts[i][0];
+        const baseTaxCost = isTaxError(baseline)
+            ? 0
+            : baseline.federalCost + baseline.stateCost;
         for (const expenseCost of expenseCosts[i]) {
-            if ("errorCode" in expenseCost) {
+            if (isTaxError(expenseCost)) {
                 continue;
             }
             if (stayWithinVitaScope && expenseCost.outOfScopeForVITA) {
-                continue;
-            }
-            if (expenseCost.aotcQualifiedExpenses === undefined) {
                 continue;
             }
             const studentExpense = toStudentExpense(expenseCost);
             workingInput.students[i] = studentExpense;
 
             const aotcResult = calculateAotc(rules, workingInput);
-            const credit = aotcResult.refundableCredit +
-                Math.min(tiMinusNonrefundable, aotcResult.nonrefundableCredit);
-            const benefit = credit - expenseCost.federalCost - expenseCost.stateCost;
+            const llcResult = calculateLlc(rules, workingInput);
+            const usableNonrefundableAotc = Math.min(
+                tiMinusNonrefundable,
+                aotcResult.nonrefundableCredit,
+            );
+            const usableAotc = aotcResult.refundableCredit + usableNonrefundableAotc;
+            const usableLlc = Math.min(
+                tiMinusNonrefundable - usableNonrefundableAotc,
+                llcResult.nonrefundableCredit,
+            );
+            const incrementalTaxCost =
+                expenseCost.federalCost + expenseCost.stateCost - baseTaxCost;
+            const benefit = usableAotc + usableLlc - incrementalTaxCost;
             if (benefit > bestBenefit) {
                 bestStudentExpense = studentExpense;
                 bestBenefit = benefit;

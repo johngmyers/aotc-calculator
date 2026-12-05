@@ -6,7 +6,7 @@ import {IntegerInput, valueRequired} from "./IntegerInput.js";
 import {HelpTooltip} from "./HelpTooltip.js";
 import {calculateTaxes, GrossIncome, TaxError} from "../calc/calculateTaxes.js";
 import type {LlcRules} from "../calc/calculateLlc.js";
-import {areStudentExpenseCostsEqual, StudentExpenseCost} from "../calc/optimizeAotc.js";
+import {areStudentExpenseCostsEqual, StudentExpenseCost} from "../calc/optimizeEducation.js";
 import {getFederalLineRevision} from "../rules/federalLines.js";
 import {SubjectToKiddieTax} from "./SubjectToKiddieTax.js";
 import {State, StateRules, StateTaxRules, TAX_RULE_NO_TAX} from "../rules/state.js";

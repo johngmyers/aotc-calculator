@@ -2,7 +2,7 @@ import {cleanup, render, screen, within} from "@testing-library/react";
 import {afterEach, describe, expect, it, vi} from "vitest";
 import {AotcResult} from "../../src/ui/AotcResult.js";
 import {FederalRules} from "../../src/rules/federal.js";
-import type {StudentExpenseCost, StudentExpenseCosts} from "../../src/calc/optimizeAotc.js";
+import type {StudentExpenseCost, StudentExpenseCosts} from "../../src/calc/optimizeEducation.js";
 import type {AotcInput} from "../../src/calc/calculateAotc.js";
 import {makePigLatinTranslator} from "./pigLatin.js";
 

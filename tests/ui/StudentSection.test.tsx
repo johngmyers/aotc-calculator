@@ -1,6 +1,6 @@
 import {afterEach, describe, expect, it, vi} from "vitest";
 import {cleanup, fireEvent, render, screen, within} from "@testing-library/react";
-import {type StudentExpenseCost} from "../../src/calc/optimizeAotc.js";
+import {type StudentExpenseCost} from "../../src/calc/optimizeEducation.js";
 import {FederalRules} from "../../src/rules/federal.js";
 import {StudentSection} from "../../src/ui/StudentSection.js";
 import {getTranslator, Translator} from "../../src/ui/i18n.js";

@@ -2,18 +2,18 @@ import {describe, expect, it} from "vitest";
 import {FederalRules} from "../../src/rules/federal.js";
 import {
     areStudentExpenseCostsEqual,
-    optimizeAotc,
+    optimizeEducation,
     type BaseAotcExpenseCost,
-    type OptimizeAotcParams,
+    type OptimizeEducationParams,
     type StudentExpenseCost,
     type StudentExpenseCosts,
-} from "../../src/calc/optimizeAotc.js";
+} from "../../src/calc/optimizeEducation.js";
 
 const rules2026 = FederalRules[2026].mfj!;
 
 function baseParams(
-    overrides: Partial<OptimizeAotcParams> = {},
-): OptimizeAotcParams {
+    overrides: Partial<OptimizeEducationParams> = {},
+): OptimizeEducationParams {
     return {
         rules: rules2026,
         tiMinusNonrefundable: 5000,
@@ -115,9 +115,9 @@ describe("areStudentExpenseCostsEqual", () => {
     });
 });
 
-describe("optimizeAotc", () => {
+describe("optimizeEducation", () => {
     it("selects aotcQualifiedExpenses maximizing credit minus cost", () => {
-        const res = optimizeAotc(
+        const res = optimizeEducation(
             baseParams({
                 expenseCosts: [
                     [
@@ -133,7 +133,7 @@ describe("optimizeAotc", () => {
     });
 
     it("skips out-of-scope options when stayWithinVitaScope is true", () => {
-        const res = optimizeAotc(
+        const res = optimizeEducation(
             baseParams({
                 stayWithinVitaScope: true,
                 expenseCosts: [
@@ -149,7 +149,7 @@ describe("optimizeAotc", () => {
     });
 
     it("allows out-of-scope options when stayWithinVitaScope is false", () => {
-        const res = optimizeAotc(
+        const res = optimizeEducation(
             baseParams({
                 stayWithinVitaScope: false,
                 expenseCosts: [
@@ -165,7 +165,7 @@ describe("optimizeAotc", () => {
     });
 
     it("ignores TaxError entries during candidate evaluation", () => {
-        const res = optimizeAotc(
+        const res = optimizeEducation(
             baseParams({
                 expenseCosts: [
                     [
@@ -185,8 +185,8 @@ describe("optimizeAotc", () => {
     });
 
     it("clamps negative tiMinusNonrefundable to zero", () => {
-        const negative = optimizeAotc(baseParams({tiMinusNonrefundable: -2500}));
-        const zeroed = optimizeAotc(baseParams({tiMinusNonrefundable: 0}));
+        const negative = optimizeEducation(baseParams({tiMinusNonrefundable: -2500}));
+        const zeroed = optimizeEducation(baseParams({tiMinusNonrefundable: 0}));
 
         expect(negative.students).toEqual(zeroed.students);
     });
@@ -201,13 +201,13 @@ describe("optimizeAotc", () => {
         });
         const snapshot = structuredClone(params);
 
-        optimizeAotc(params);
+        optimizeEducation(params);
 
         expect(params).toEqual(snapshot);
     });
 
     it("falls back to the first candidate's aotcQualifiedExpenses when all candidates are out of scope", () => {
-        const res = optimizeAotc(
+        const res = optimizeEducation(
             baseParams({
                 stayWithinVitaScope: true,
                 expenseCosts: [
@@ -223,7 +223,7 @@ describe("optimizeAotc", () => {
     });
 
     it("falls back to the first candidate's aotcQualifiedExpenses when all candidates are TaxError entries", () => {
-        const res = optimizeAotc(
+        const res = optimizeEducation(
             baseParams({
                 expenseCosts: [
                     [
@@ -245,8 +245,8 @@ describe("optimizeAotc", () => {
         expect(res.students).toEqual([{aotcQualifiedExpenses: 1200}]);
     });
 
-    it("uses the base AOTC expense in the first slot and ignores LLC-only costs", () => {
-        const res = optimizeAotc(
+    it("selects the best credit when the base AOTC expense is first", () => {
+        const res = optimizeEducation(
             baseParams({
                 expenseCosts: [[
                     {aotcQualifiedExpenses: 0, federalCost: 0, stateCost: 0, outOfScopeForVITA: false},
@@ -259,18 +259,61 @@ describe("optimizeAotc", () => {
         expect(res.students).toEqual([{aotcQualifiedExpenses: 2000}]);
     });
 
-    it("retains the first LLC expense point without optimizing it", () => {
+    it("selects the LLC expense point with the greatest benefit", () => {
         const llcExpenseCosts: StudentExpenseCosts = [
             {llcQualifiedExpenses: 1000, federalCost: 0, stateCost: 0, outOfScopeForVITA: false},
             {llcQualifiedExpenses: 2000, federalCost: 0, stateCost: 0, outOfScopeForVITA: false},
         ];
-        const res = optimizeAotc(
+        const res = optimizeEducation(
             baseParams({
                 expenseCosts: [llcExpenseCosts],
             }),
         );
 
-        expect(res.students).toEqual([{llcQualifiedExpenses: 1000}]);
+        expect(res.students).toEqual([{llcQualifiedExpenses: 2000}]);
+    });
+
+    it("selects LLC expenses when their credit benefit exceeds the AOTC benefit", () => {
+        const res = optimizeEducation(
+            baseParams({
+                expenseCosts: [[
+                    {aotcQualifiedExpenses: 0, federalCost: 0, stateCost: 0, outOfScopeForVITA: false},
+                    {aotcQualifiedExpenses: 1000, federalCost: 0, stateCost: 0, outOfScopeForVITA: false},
+                    {llcQualifiedExpenses: 10_000, federalCost: 0, stateCost: 0, outOfScopeForVITA: false},
+                ]],
+            }),
+        );
+
+        expect(res.students).toEqual([{llcQualifiedExpenses: 10_000}]);
+    });
+
+    it("does not select an out-of-scope LLC point in VITA mode", () => {
+        const res = optimizeEducation(
+            baseParams({
+                stayWithinVitaScope: true,
+                expenseCosts: [[
+                    {llcQualifiedExpenses: 10_000, federalCost: 0, stateCost: 0, outOfScopeForVITA: true},
+                    {llcQualifiedExpenses: 5000, federalCost: 0, stateCost: 0, outOfScopeForVITA: false},
+                ]],
+            }),
+        );
+
+        expect(res.students).toEqual([{llcQualifiedExpenses: 5000}]);
+    });
+
+    it("prefers refundable AOTC when there is no nonrefundable tax headroom", () => {
+        const res = optimizeEducation(
+            baseParams({
+                tiMinusNonrefundable: 0,
+                expenseCosts: [[
+                    {aotcQualifiedExpenses: 0, federalCost: 0, stateCost: 0, outOfScopeForVITA: false},
+                    {aotcQualifiedExpenses: 1000, federalCost: 0, stateCost: 0, outOfScopeForVITA: false},
+                    {llcQualifiedExpenses: 10_000, federalCost: 0, stateCost: 0, outOfScopeForVITA: false},
+                ]],
+            }),
+        );
+
+        expect(res.students).toEqual([{aotcQualifiedExpenses: 1000}]);
     });
 
 });
