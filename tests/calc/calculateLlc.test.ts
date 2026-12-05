@@ -59,4 +59,16 @@ describe("calculateLlc", () => {
 
         expect(result).toEqual({nonrefundableCredit: 0});
     });
+
+    it("ignores AOTC-only student expenses", () => {
+        const result = calculateLlc(rules, {
+            agi: 0,
+            students: [
+                {aotcQualifiedExpenses: 5000},
+                {llcQualifiedExpenses: 1000},
+            ],
+        });
+
+        expect(result).toEqual({nonrefundableCredit: 200});
+    });
 });

@@ -6,6 +6,7 @@ import {
     type BaseAotcExpenseCost,
     type OptimizeAotcParams,
     type StudentExpenseCost,
+    type StudentExpenseCosts,
 } from "../../src/calc/optimizeAotc.js";
 
 const rules2026 = FederalRules[2026].mfj!;
@@ -258,23 +259,18 @@ describe("optimizeAotc", () => {
         expect(res.students).toEqual([{aotcQualifiedExpenses: 2000}]);
     });
 
-    it("short-circuits AOTC optimization when the first candidate is LLC", () => {
-        const llcExpenseCosts: StudentExpenseCost[] = [
+    it("retains the first LLC expense point without optimizing it", () => {
+        const llcExpenseCosts: StudentExpenseCosts = [
             {llcQualifiedExpenses: 1000, federalCost: 0, stateCost: 0, outOfScopeForVITA: false},
             {llcQualifiedExpenses: 2000, federalCost: 0, stateCost: 0, outOfScopeForVITA: false},
         ];
         const res = optimizeAotc(
             baseParams({
-                input: {
-                    agi: 80_000,
-                    refundableIneligible: false,
-                    students: [{aotcQualifiedExpenses: 4000}],
-                },
-                expenseCosts: [llcExpenseCosts as unknown as OptimizeAotcParams["expenseCosts"][number]],
+                expenseCosts: [llcExpenseCosts],
             }),
         );
 
-        expect(res.students).toEqual([{aotcQualifiedExpenses: 0}]);
+        expect(res.students).toEqual([{llcQualifiedExpenses: 1000}]);
     });
 
 });

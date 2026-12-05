@@ -66,8 +66,10 @@ taxBeforeNonrefundableCreditsLabel: Tax before nonrefundable credits
 nonrefundableCreditsLabel: Nonrefundable credits (other than AOTC)
 resultsSectionTitle: Results
 resultsAotcQualifiedExpenses: Qualified AOTC expenses
+resultsLlcQualifiedExpenses: Qualified LLC expenses
 resultsIncrementalCost: Incremental cost
 resultsUsableAotc: Usable AOTC
+resultsUsableLlc: Usable LLC
 resultsUnusableCredits: Unusable nonrefundable credits
 resultsTotalIncrementalCost: Total incremental cost
 resultsIncrementalCostBreakdown: "({federalCost} federal, {stateCost} state)"

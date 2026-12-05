@@ -6,9 +6,13 @@ import {wrapNodes} from "./wrapNodes.js";
 import {SubjectToKiddieTax} from "./SubjectToKiddieTax.js";
 import {getFederalLineRevision} from "../rules/federalLines.js";
 import {IntegerInput, valueRequired} from "./IntegerInput.js";
-import {AotcInput, calculateAotc} from "../calc/calculateAotc.js";
+import {calculateAotc} from "../calc/calculateAotc.js";
 import {StudentSection, type StudentSectionErrorResult} from "./StudentSection.js";
-import {StudentExpenseCost, StudentExpenseCosts} from "../calc/optimizeAotc.js";
+import type {
+    OptimizedEducationInput,
+    StudentExpenseCost,
+    StudentExpenseCosts,
+} from "../calc/optimizeAotc.js";
 import {AotcResult} from "./AotcResult.js";
 import {ErrorResult} from "./ErrorResult.js";
 import {FilingStatusControl} from "./FilingStatusControl.js";
@@ -63,7 +67,7 @@ export function AotcDependentCalculator({
     const [claimantTaxBeforeNonrefundableCredits, setClaimantTaxBeforeNonrefundableCredits] = useState<number | undefined>(undefined);
     const claimantNonrefundableCreditsId = useId();
     const [claimantNonrefundableCredits, setClaimantNonrefundableCredits] = useState<number | undefined>(undefined);
-    const [optimalAotcInputs, setOptimalAotcInputs] = useState<AotcInput>({
+    const [optimalEducationInput, setOptimalEducationInput] = useState<OptimizedEducationInput>({
         agi: 0,
         students: [],
     })
@@ -355,7 +359,7 @@ export function AotcDependentCalculator({
                     claimantNonrefundableCredits={claimantNonrefundableCredits ?? 0}
                     studentNames={studentNames}
                     studentExpenseCosts={nonEmptyStudentExpenseCosts!}
-                    setOptimalAotcInputs={setOptimalAotcInputs}
+                    setOptimalEducationInput={setOptimalEducationInput}
                     t={t}
                 />,
             )

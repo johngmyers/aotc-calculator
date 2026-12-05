@@ -30,7 +30,7 @@ function defaultProps(
                 {aotcQualifiedExpenses: 4_000, federalCost: 500, stateCost: 300, outOfScopeForVITA: false},
             ],
         ] as readonly StudentExpenseCosts[],
-        setOptimalAotcInputs: vi.fn<(nextInputs: AotcInput) => void>(),
+        setOptimalEducationInput: vi.fn<(nextInput: AotcInput) => void>(),
         t: makePigLatinTranslator(),
         ...overrides,
     };
@@ -131,23 +131,23 @@ describe("AotcResult", () => {
         expect(section.textContent).toContain("Etnay enefitbay: $0");
     });
 
-    it("emits optimal AOTC inputs once per distinct result and re-emits when inputs change", () => {
-        const setOptimalAotcInputs = vi.fn<(nextInputs: AotcInput) => void>();
+    it("emits the optimal education input once per distinct result and re-emits when inputs change", () => {
+        const setOptimalEducationInput = vi.fn<(nextInput: AotcInput) => void>();
         const props = defaultProps({
             studentNames: ["Honoria"],
-            setOptimalAotcInputs,
+            setOptimalEducationInput,
         });
 
         const {rerender} = render(<AotcResult {...props} />);
-        expect(setOptimalAotcInputs).toHaveBeenCalledTimes(1);
-        expect(setOptimalAotcInputs).toHaveBeenLastCalledWith({
+        expect(setOptimalEducationInput).toHaveBeenCalledTimes(1);
+        expect(setOptimalEducationInput).toHaveBeenLastCalledWith({
             agi: 80_000,
             refundableIneligible: false,
             students: [{aotcQualifiedExpenses: 2_000}],
         });
 
         rerender(<AotcResult {...props} />);
-        expect(setOptimalAotcInputs).toHaveBeenCalledTimes(1);
+        expect(setOptimalEducationInput).toHaveBeenCalledTimes(1);
 
         rerender(
             <AotcResult
@@ -157,8 +157,8 @@ describe("AotcResult", () => {
                 claimantNonrefundableCredits={2_000}
             />,
         );
-        expect(setOptimalAotcInputs).toHaveBeenCalledTimes(2);
-        expect(setOptimalAotcInputs).toHaveBeenLastCalledWith({
+        expect(setOptimalEducationInput).toHaveBeenCalledTimes(2);
+        expect(setOptimalEducationInput).toHaveBeenLastCalledWith({
             agi: 80_000,
             refundableIneligible: true,
             students: [{aotcQualifiedExpenses: 0}],
@@ -246,11 +246,11 @@ describe("AotcResult", () => {
     });
 
     it("handles an empty student list cleanly", () => {
-        const setOptimalAotcInputs = vi.fn<(nextInputs: AotcInput) => void>();
+        const setOptimalEducationInput = vi.fn<(nextInput: AotcInput) => void>();
         const props = defaultProps({
             studentNames: [],
             studentExpenseCosts: [],
-            setOptimalAotcInputs,
+            setOptimalEducationInput,
         });
 
         render(<AotcResult {...props} />);
@@ -261,26 +261,26 @@ describe("AotcResult", () => {
         expect(section.textContent).toContain("Usableyay AOTC-ay: $0");
         expect(section.textContent).toContain("Otaltay incrementalyay ostcay: $0");
         expect(section.textContent).toContain("Etnay enefitbay: $0");
-        expect(setOptimalAotcInputs).toHaveBeenCalledTimes(1);
-        expect(setOptimalAotcInputs).toHaveBeenLastCalledWith({
+        expect(setOptimalEducationInput).toHaveBeenCalledTimes(1);
+        expect(setOptimalEducationInput).toHaveBeenLastCalledWith({
             agi: 80_000,
             refundableIneligible: false,
             students: [],
         });
     });
 
-    it("does not re-emit optimal AOTC inputs when only studentNames changes", () => {
-        const setOptimalAotcInputs = vi.fn<(nextInputs: AotcInput) => void>();
+    it("does not re-emit the optimal education input when only studentNames changes", () => {
+        const setOptimalEducationInput = vi.fn<(nextInput: AotcInput) => void>();
         const props = defaultProps({
             studentNames: ["Honoria"],
-            setOptimalAotcInputs,
+            setOptimalEducationInput,
         });
 
         const {rerender} = render(<AotcResult {...props} />);
-        expect(setOptimalAotcInputs).toHaveBeenCalledTimes(1);
+        expect(setOptimalEducationInput).toHaveBeenCalledTimes(1);
 
         rerender(<AotcResult {...props} studentNames={["Bertie"]}/>);
-        expect(setOptimalAotcInputs).toHaveBeenCalledTimes(1);
+        expect(setOptimalEducationInput).toHaveBeenCalledTimes(1);
     });
 
     it("falls back to base expenses and keeps only the baseline point in the graph when all candidates are out of scope", () => {
@@ -315,24 +315,24 @@ describe("AotcResult", () => {
         expect(chartSection?.querySelector(".recharts-responsive-container")).toBeTruthy();
     });
 
-    it("re-emits optimal AOTC inputs when claimantAgi changes optimal selection", () => {
-        const setOptimalAotcInputs = vi.fn<(nextInputs: AotcInput) => void>();
+    it("re-emits the optimal education input when claimantAgi changes optimal selection", () => {
+        const setOptimalEducationInput = vi.fn<(nextInput: AotcInput) => void>();
         const props = defaultProps({
             claimantAgi: 80_000,
-            setOptimalAotcInputs,
+            setOptimalEducationInput,
         });
 
         const {rerender} = render(<AotcResult {...props} />);
-        expect(setOptimalAotcInputs).toHaveBeenCalledTimes(1);
-        expect(setOptimalAotcInputs).toHaveBeenLastCalledWith({
+        expect(setOptimalEducationInput).toHaveBeenCalledTimes(1);
+        expect(setOptimalEducationInput).toHaveBeenLastCalledWith({
             agi: 80_000,
             refundableIneligible: false,
             students: [{aotcQualifiedExpenses: 2_000}],
         });
 
         rerender(<AotcResult {...props} claimantAgi={500_000}/>);
-        expect(setOptimalAotcInputs).toHaveBeenCalledTimes(2);
-        expect(setOptimalAotcInputs).toHaveBeenLastCalledWith({
+        expect(setOptimalEducationInput).toHaveBeenCalledTimes(2);
+        expect(setOptimalEducationInput).toHaveBeenLastCalledWith({
             agi: 500_000,
             refundableIneligible: false,
             students: [{aotcQualifiedExpenses: 0}],
@@ -372,11 +372,11 @@ describe("AotcResult", () => {
     });
 
     it("ignores LLC-only expense entries when selecting and charting AOTC options", () => {
-        const setOptimalAotcInputs = vi.fn<(nextInputs: AotcInput) => void>();
+        const setOptimalEducationInput = vi.fn<(nextInput: AotcInput) => void>();
         render(
             <AotcResult
                 {...defaultProps({
-                    setOptimalAotcInputs,
+                    setOptimalEducationInput,
                     studentExpenseCosts: [[
                         {aotcQualifiedExpenses: 0, federalCost: 0, stateCost: 0, outOfScopeForVITA: false},
                         {llcQualifiedExpenses: 4000, federalCost: 0, stateCost: 0, outOfScopeForVITA: false},
@@ -386,12 +386,88 @@ describe("AotcResult", () => {
             />,
         );
 
-        expect(setOptimalAotcInputs).toHaveBeenLastCalledWith({
+        expect(setOptimalEducationInput).toHaveBeenLastCalledWith({
             agi: 80_000,
             refundableIneligible: false,
             students: [{aotcQualifiedExpenses: 2_000}],
         });
         expect(screen.getByRole("region", {name: "Esultsray"}).textContent)
             .toContain("Ualifiedqay AOTC-ay expensesyay $2,000");
+    });
+
+    it("reports an LLC-first selection with usable and unusable LLC credit", () => {
+        const setOptimalEducationInput = vi.fn<(nextInput: AotcInput) => void>();
+        render(
+            <AotcResult
+                {...defaultProps({
+                    claimantTaxBeforeNonrefundableCredits: 2_500,
+                    claimantNonrefundableCredits: 2_000,
+                    setOptimalEducationInput,
+                    studentExpenseCosts: [[
+                        {llcQualifiedExpenses: 10_000, federalCost: 100, stateCost: 0, outOfScopeForVITA: false},
+                        {llcQualifiedExpenses: 11_000, federalCost: 200, stateCost: 0, outOfScopeForVITA: false},
+                        {aotcQualifiedExpenses: 4_000, federalCost: 3_000, stateCost: 0, outOfScopeForVITA: false},
+                    ]],
+                })}
+            />,
+        );
+
+        expect(setOptimalEducationInput).toHaveBeenLastCalledWith({
+            agi: 80_000,
+            refundableIneligible: false,
+            students: [{llcQualifiedExpenses: 10_000}],
+        });
+        const section = screen.getByRole("region", {name: "Esultsray"});
+        const item = within(section).getByRole("listitem");
+        expect(item.textContent).toContain("Ualifiedqay LLC-ay expensesyay $10,000");
+        expect(section.textContent).toContain("Usableyay AOTC-ay: $0");
+        expect(section.textContent).toContain("Usableyay LLC-ay: $500");
+        expect(section.textContent).toContain("Unusableyay onrefundablenay editscray: $1,500");
+        expect(section.textContent).toContain("Otaltay incrementalyay ostcay: $0");
+        expect(section.textContent).toContain("Etnay enefitbay: $500");
+    });
+
+    it("omits usable LLC when its amount is zero", () => {
+        render(
+            <AotcResult
+                {...defaultProps({
+                    claimantTaxBeforeNonrefundableCredits: 2_000,
+                    claimantNonrefundableCredits: 2_000,
+                    studentExpenseCosts: [[
+                        {llcQualifiedExpenses: 10_000, federalCost: 0, stateCost: 0, outOfScopeForVITA: false},
+                    ]],
+                })}
+            />,
+        );
+
+        const section = screen.getByRole("region", {name: "Esultsray"});
+        expect(section.textContent).not.toContain("Usableyay AOTC-ay");
+        expect(section.textContent).not.toContain("Usableyay LLC-ay");
+    });
+
+    it("subtracts usable nonrefundable AOTC before reporting usable LLC", () => {
+        render(
+            <AotcResult
+                {...defaultProps({
+                    claimantTaxBeforeNonrefundableCredits: 3_600,
+                    claimantNonrefundableCredits: 2_000,
+                    studentNames: ["Honoria", "Bertie"],
+                    studentExpenseCosts: [
+                        [
+                            {llcQualifiedExpenses: 10_000, federalCost: 0, stateCost: 0, outOfScopeForVITA: false},
+                        ],
+                        [
+                            {aotcQualifiedExpenses: 0, federalCost: 0, stateCost: 0, outOfScopeForVITA: false},
+                            {aotcQualifiedExpenses: 4_000, federalCost: 0, stateCost: 0, outOfScopeForVITA: false},
+                        ],
+                    ],
+                })}
+            />,
+        );
+
+        const section = screen.getByRole("region", {name: "Esultsray"});
+        expect(section.textContent).toContain("Usableyay AOTC-ay: $2,500");
+        expect(section.textContent).toContain("Usableyay LLC-ay: $100");
+        expect(section.textContent).toContain("Unusableyay onrefundablenay editscray: $1,900");
     });
 });

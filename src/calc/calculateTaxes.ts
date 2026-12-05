@@ -55,6 +55,10 @@ export interface FederalTaxRules extends TaxRules {
     llc?: LlcRules
 }
 
+export type StudentExpense =
+    | { aotcQualifiedExpenses: number; llcQualifiedExpenses?: never }
+    | { aotcQualifiedExpenses?: never; llcQualifiedExpenses: number };
+
 export interface ParentIncome {
     taxableIncome: number
     ltcg?: number

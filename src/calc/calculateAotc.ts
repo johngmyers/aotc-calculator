@@ -1,4 +1,4 @@
-import type {FederalTaxRules} from "./calculateTaxes.js";
+import type {FederalTaxRules, StudentExpense} from "./calculateTaxes.js";
 import {round} from "./round.js";
 
 export interface AotcRules {
@@ -10,14 +10,10 @@ export interface AotcRules {
     refundableRate: number           // 0.4
 }
 
-export interface AotcStudentInput {
-    aotcQualifiedExpenses: number
-}
-
 export interface AotcInput {
     agi: number
     refundableIneligible?: boolean
-    students: AotcStudentInput[]
+    students: StudentExpense[]
 }
 
 export interface AotcResult {
@@ -35,9 +31,10 @@ export function calculateAotc(rules: FederalTaxRules, input: AotcInput) : AotcRe
 
     let adjustedExpenses = 0
     for (const student of input.students) {
-        adjustedExpenses += Math.min(student.aotcQualifiedExpenses, rules.aotc.firstTierCap);
-        if (student.aotcQualifiedExpenses > rules.aotc.firstTierCap) {
-            const expensesInSecondTier = Math.min(student.aotcQualifiedExpenses, rules.aotc.secondTierCap) - rules.aotc.firstTierCap;
+        const aotcQualifiedExpenses = student.aotcQualifiedExpenses ?? 0;
+        adjustedExpenses += Math.min(aotcQualifiedExpenses, rules.aotc.firstTierCap);
+        if (aotcQualifiedExpenses > rules.aotc.firstTierCap) {
+            const expensesInSecondTier = Math.min(aotcQualifiedExpenses, rules.aotc.secondTierCap) - rules.aotc.firstTierCap;
             adjustedExpenses += round(expensesInSecondTier * rules.aotc.secondTierRate);
         }
     }

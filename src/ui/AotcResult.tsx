@@ -1,7 +1,12 @@
 import {useEffect, useId, useMemo, useRef} from "react";
 import {type AotcInput, calculateAotc} from "../calc/calculateAotc.js";
+import {calculateLlc} from "../calc/calculateLlc.js";
 import type {FederalTaxRules} from "../calc/calculateTaxes.js";
-import {optimizeAotc, type StudentExpenseCosts} from "../calc/optimizeAotc.js";
+import {
+    optimizeAotc,
+    type OptimizedEducationInput,
+    type StudentExpenseCosts,
+} from "../calc/optimizeAotc.js";
 import {formatWholeDollars} from "./formatWholeDollars.js";
 import type {Translator} from "./i18n.js";
 import {StudentCostChart, type StudentCostChartPoint} from "./StudentCostChart.js";
@@ -15,7 +20,7 @@ export type AotcResultProps = {
     claimantNonrefundableCredits: number;
     studentNames: readonly string[];
     studentExpenseCosts: readonly StudentExpenseCosts[];
-    setOptimalAotcInputs: (nextInputs: AotcInput) => void;
+    setOptimalEducationInput: (nextInput: OptimizedEducationInput) => void;
     t: Translator;
 };
 
@@ -51,7 +56,7 @@ export function AotcResult({
                                claimantNonrefundableCredits,
                                studentNames,
                                studentExpenseCosts,
-                               setOptimalAotcInputs,
+                               setOptimalEducationInput,
                                t,
                            }: AotcResultProps) {
     const headingId = useId();
@@ -75,27 +80,42 @@ export function AotcResult({
             expenseCosts: studentExpenseCosts,
         });
 
+        const selectedExpenseCosts = optimalInput.students.map((optStudent, i) => {
+            const candidates = studentExpenseCosts[i];
+            return candidates.find(
+                (candidate) => candidate.aotcQualifiedExpenses === optStudent.aotcQualifiedExpenses
+                    && candidate.llcQualifiedExpenses === optStudent.llcQualifiedExpenses,
+            ) ?? candidates[0];
+        });
+        const hasAotcCandidates = studentExpenseCosts.length === 0 || studentExpenseCosts.some((candidates) =>
+            candidates.some((candidate) => candidate.aotcQualifiedExpenses !== undefined),
+        );
         const aotcResult = calculateAotc(claimantTaxRules, optimalInput);
+        const llcResult = calculateLlc(claimantTaxRules, optimalInput);
         const usableTaxHeadroom = Math.max(0, tiMinusNonrefundable);
-        const usableCredit =
-            aotcResult.refundableCredit +
-            Math.min(usableTaxHeadroom, aotcResult.nonrefundableCredit);
+        const usableNonrefundableAotc = Math.min(
+            usableTaxHeadroom,
+            aotcResult.nonrefundableCredit,
+        );
+        const usableAotc = aotcResult.refundableCredit + usableNonrefundableAotc;
+        const usableLlc = Math.min(
+            usableTaxHeadroom - usableNonrefundableAotc,
+            llcResult.nonrefundableCredit,
+        );
         const unusableNonrefundableCredit = Math.max(
             0,
-            aotcResult.nonrefundableCredit - usableTaxHeadroom,
+            aotcResult.nonrefundableCredit + llcResult.nonrefundableCredit - usableTaxHeadroom,
         );
 
         const perStudent = optimalInput.students.map((optStudent, i) => {
             const candidates = studentExpenseCosts[i];
             const baseline = candidates[0];
-            const chosen = candidates.find(
-                (c) => c.aotcQualifiedExpenses === optStudent.aotcQualifiedExpenses,
-            );
+            const chosen = selectedExpenseCosts[i];
 
-            const baseFederalCost = baseline && !("errorCode" in baseline) ? baseline.federalCost : 0;
-            const baseStateCost = baseline && !("errorCode" in baseline) ? baseline.stateCost : 0;
-            const chosenFederalCost = chosen && !("errorCode" in chosen) ? chosen.federalCost : 0;
-            const chosenStateCost = chosen && !("errorCode" in chosen) ? chosen.stateCost : 0;
+            const baseFederalCost = !("errorCode" in baseline) ? baseline.federalCost : 0;
+            const baseStateCost = !("errorCode" in baseline) ? baseline.stateCost : 0;
+            const chosenFederalCost = !("errorCode" in chosen) ? chosen.federalCost : 0;
+            const chosenStateCost = !("errorCode" in chosen) ? chosen.stateCost : 0;
             const chosenCost = chosenFederalCost + chosenStateCost;
             const federalIncrementalCost = chosenFederalCost - baseFederalCost;
             const stateIncrementalCost = chosenStateCost - baseStateCost;
@@ -134,7 +154,8 @@ export function AotcResult({
 
             return {
                 studentName: studentNames[i],
-                aotcQualifiedExpenses: optStudent.aotcQualifiedExpenses,
+                qualifiedExpenses: chosen.llcQualifiedExpenses ?? chosen.aotcQualifiedExpenses ?? 0,
+                isLlc: chosen.llcQualifiedExpenses !== undefined,
                 cost: chosenCost,
                 incrementalCost: federalIncrementalCost + stateIncrementalCost,
                 federalIncrementalCost,
@@ -146,12 +167,14 @@ export function AotcResult({
         const totalIncrementalCost = perStudent.reduce((sum, s) => sum + s.incrementalCost, 0);
         const totalFederalIncrementalCost = perStudent.reduce((sum, s) => sum + s.federalIncrementalCost, 0);
         const totalStateIncrementalCost = perStudent.reduce((sum, s) => sum + s.stateIncrementalCost, 0);
-        const netBenefit = usableCredit - totalIncrementalCost;
+        const netBenefit = usableAotc + usableLlc - totalIncrementalCost;
 
         return {
             optimalInput,
             perStudent,
-            usableCredit,
+            hasAotcCandidates,
+            usableAotc,
+            usableLlc,
             unusableNonrefundableCredit,
             totalIncrementalCost,
             totalFederalIncrementalCost,
@@ -178,8 +201,8 @@ export function AotcResult({
             return;
         }
         lastEmittedInputsKeyRef.current = serialized;
-        setOptimalAotcInputs(evaluation.optimalInput);
-    }, [evaluation.optimalInput, claimantTaxRules, setOptimalAotcInputs]);
+        setOptimalEducationInput(evaluation.optimalInput);
+    }, [evaluation.optimalInput, claimantTaxRules, setOptimalEducationInput]);
 
     return (
         <section aria-labelledby={headingId}>
@@ -189,17 +212,24 @@ export function AotcResult({
             <ul>
                 {evaluation.perStudent.map((student, idx) => (
                     <li key={idx}>
-                        <strong>{student.studentName}</strong>: {t("resultsAotcQualifiedExpenses")}{" "}
-                        {formatWholeDollars(student.aotcQualifiedExpenses)}, {t("resultsIncrementalCost")}{" "}
+                        <strong>{student.studentName}</strong>: {t(student.isLlc ? "resultsLlcQualifiedExpenses" : "resultsAotcQualifiedExpenses")}{" "}
+                        {formatWholeDollars(student.qualifiedExpenses)}, {t("resultsIncrementalCost")}{" "}
                         {formatWholeDollars(student.incrementalCost)}
                         {incrementalCostBreakdown(t, student.federalIncrementalCost, student.stateIncrementalCost)}
                     </li>
                 ))}
             </ul>
             <div>
-                <p>
-                    {t("resultsUsableAotc")}: {formatWholeDollars(evaluation.usableCredit)}
-                </p>
+                {evaluation.hasAotcCandidates && (
+                    <p>
+                        {t("resultsUsableAotc")}: {formatWholeDollars(evaluation.usableAotc)}
+                    </p>
+                )}
+                {evaluation.usableLlc > 0 && (
+                    <p>
+                        {t("resultsUsableLlc")}: {formatWholeDollars(evaluation.usableLlc)}
+                    </p>
+                )}
                 {evaluation.unusableNonrefundableCredit > 0 && (
                     <p>
                         {t("resultsUnusableCredits")}:{" "}

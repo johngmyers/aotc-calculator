@@ -1,4 +1,4 @@
-import type {FederalTaxRules} from "./calculateTaxes.js";
+import type {FederalTaxRules, StudentExpense} from "./calculateTaxes.js";
 import {round} from "./round.js";
 
 export interface LlcRules {
@@ -8,13 +8,9 @@ export interface LlcRules {
     phaseoutRange: number             // 10000 (Single/HOH) / 20000 (MFJ)
 }
 
-export interface LlcStudentInput {
-    llcQualifiedExpenses: number
-}
-
 export interface LlcInput {
     agi: number
-    students: LlcStudentInput[]
+    students: StudentExpense[]
 }
 
 export interface LlcResult {
@@ -27,7 +23,7 @@ export function calculateLlc(rules: FederalTaxRules, input: LlcInput): LlcResult
     }
 
     const llcQualifiedExpenses = input.students.reduce(
-        (total, student) => total + student.llcQualifiedExpenses,
+        (total, student) => total + (student.llcQualifiedExpenses ?? 0),
         0,
     );
     let credit = round(Math.min(llcQualifiedExpenses, rules.llc.qualifiedExpenseCap) * rules.llc.creditRate);

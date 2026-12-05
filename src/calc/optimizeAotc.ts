@@ -1,11 +1,7 @@
-import type {FederalTaxRules} from "./calculateTaxes.js";
-import {TaxError} from "./calculateTaxes.js";
+import type {FederalTaxRules, StudentExpense, TaxError} from "./calculateTaxes.js";
 import {AotcInput, calculateAotc} from "./calculateAotc.js";
 
-export type StudentExpenseCost = (
-    | { aotcQualifiedExpenses: number; llcQualifiedExpenses?: never }
-    | { aotcQualifiedExpenses?: never; llcQualifiedExpenses: number }
-    ) & (TaxError | {
+export type StudentExpenseCost = StudentExpense & (TaxError | {
     federalCost: number
     stateCost: number
     outOfScopeForVITA: boolean
@@ -63,66 +59,64 @@ export type OptimizeAotcParams = {
     expenseCosts: readonly StudentExpenseCosts[]
 };
 
+export type OptimizedEducationInput = Omit<AotcInput, "students"> & {
+    students: StudentExpense[]
+};
+
+function toStudentExpense(expenseCost: StudentExpenseCost): StudentExpense {
+    return expenseCost.aotcQualifiedExpenses === undefined
+        ? {llcQualifiedExpenses: expenseCost.llcQualifiedExpenses}
+        : {aotcQualifiedExpenses: expenseCost.aotcQualifiedExpenses};
+}
+
 export function optimizeAotc({
                                  rules,
                                  tiMinusNonrefundable,
                                  stayWithinVitaScope,
                                  input,
                                  expenseCosts,
-                             }: OptimizeAotcParams): AotcInput {
+                             }: OptimizeAotcParams): OptimizedEducationInput {
     if (tiMinusNonrefundable < 0) {
         tiMinusNonrefundable = 0;
     }
 
-    let workingAotcInput = {
+    const workingInput: OptimizedEducationInput = {
         ...input,
-        students: Array.from(
-            {length: expenseCosts.length},
-            (_, i) => {
-                return {
-                    aotcQualifiedExpenses: expenseCosts[i][0].aotcQualifiedExpenses ?? 0,
-                }
-            }
-        )
-    }
+        students: expenseCosts.map((costs) => toStudentExpense(costs[0])),
+    };
 
     // todo: Make this work for more than one student. Currently it dumps all cost on earlier students.
-    workingAotcInput.students.forEach((_, i) => {
-        const initialExpenseCost = expenseCosts[i][0];
-        let bestQualifiedExpenses = initialExpenseCost.aotcQualifiedExpenses ?? 0;
-        if (initialExpenseCost.aotcQualifiedExpenses === undefined) {
-            workingAotcInput.students[i] = {aotcQualifiedExpenses: bestQualifiedExpenses};
+    workingInput.students.forEach((initialStudentExpense, i) => {
+        if (initialStudentExpense.llcQualifiedExpenses !== undefined) {
             return;
         }
+        let bestStudentExpense: StudentExpense = initialStudentExpense;
         let bestBenefit = -1;
         for (const expenseCost of expenseCosts[i]) {
             if ("errorCode" in expenseCost) {
                 continue;
             }
-            const qualifiedExpenses = expenseCost.aotcQualifiedExpenses;
-            if (qualifiedExpenses === undefined) {
-                continue;
-            }
             if (stayWithinVitaScope && expenseCost.outOfScopeForVITA) {
                 continue;
             }
-            workingAotcInput.students[i] = {
-                aotcQualifiedExpenses: qualifiedExpenses,
-            };
+            if (expenseCost.aotcQualifiedExpenses === undefined) {
+                continue;
+            }
+            const studentExpense = toStudentExpense(expenseCost);
+            workingInput.students[i] = studentExpense;
 
-            const aotcResult = calculateAotc(rules, workingAotcInput);
-            const credit = aotcResult.refundableCredit + Math.min(tiMinusNonrefundable, aotcResult.nonrefundableCredit);
+            const aotcResult = calculateAotc(rules, workingInput);
+            const credit = aotcResult.refundableCredit +
+                Math.min(tiMinusNonrefundable, aotcResult.nonrefundableCredit);
             const benefit = credit - expenseCost.federalCost - expenseCost.stateCost;
             if (benefit > bestBenefit) {
-                bestQualifiedExpenses = qualifiedExpenses
+                bestStudentExpense = studentExpense;
                 bestBenefit = benefit;
             }
         }
 
-        workingAotcInput.students[i] = {
-            aotcQualifiedExpenses: bestQualifiedExpenses,
-        };
-    })
+        workingInput.students[i] = bestStudentExpense;
+    });
 
-    return workingAotcInput;
+    return workingInput;
 }
