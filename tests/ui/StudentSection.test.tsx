@@ -1739,4 +1739,37 @@ describe("StudentSection numeric line fields", () => {
         fireEvent.click(eligibleForAotc);
         expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     });
+
+    it("includes at most one out-of-scope AOTC expense point when staying within VITA scope", () => {
+        const pig = makePigLatinTranslator();
+        const onExpenseCostsChange = vi.fn();
+        render(
+            <StudentSection
+                {...DEFAULT_PROPS}
+                studentNumber={1}
+                hidden={false}
+                stayWithinVitaScope={true}
+                onNameChange={vi.fn()}
+                onExpenseCostsChange={onExpenseCostsChange}
+                t={pig}
+            />,
+        );
+
+        fireEvent.click(screen.getByRole("radio", {name: "0-17"}));
+        fireEvent.change(screen.getByLabelText("AGI-ay"), {target: {value: "2700"}});
+        fireEvent.change(screen.getByLabelText("AOTC-ay-ualifiedqay educationyay expensesyay"), {
+            target: {value: "1000"},
+        });
+        fireEvent.change(
+            screen.getByLabelText("Axtay-eefray olarshipsschay iftableshay otay AOTC-ay-ualifiedqay expensesyay"),
+            {target: {value: "5"}},
+        );
+
+        const costs = onExpenseCostsChange.mock.calls.at(-1)?.[0] as StudentExpenseCost[] | undefined;
+        assertCalculatedCosts(costs);
+        const aotcCosts = costs.filter((cost) => cost.aotcQualifiedExpenses !== undefined);
+        expect(aotcCosts.map((cost) => cost.aotcQualifiedExpenses)).toEqual([1000, 1001]);
+        expect(aotcCosts.filter((cost) => cost.outOfScopeForVITA)).toHaveLength(1);
+        expect(aotcCosts[1]).toMatchObject({aotcQualifiedExpenses: 1001, outOfScopeForVITA: true});
+    });
 });

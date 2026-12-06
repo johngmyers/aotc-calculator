@@ -98,6 +98,7 @@ function computeStudentExpenseCosts({
     );
     const aotcExpenseCosts: AotcExpenseCost[] = [];
     const llcExpenseCosts: LlcExpenseCost[] = [];
+    let includedOutOfScopeAotcPoint = false;
     let includedOutOfScopeLlcPoint = false;
     for (let i = 0; i <= maxAdditionalScholarshipShift; i++) {
         const federalGrossIncome = {
@@ -133,10 +134,17 @@ function computeStudentExpenseCosts({
         }
 
         if (i <= maxAdditionalAotcExpenseShift) {
-            aotcExpenseCosts.push({
-                aotcQualifiedExpenses: minAotcExpenses + i,
-                ...taxCost,
-            });
+            const aotcPointOutOfScopeForVITA =
+                !("errorCode" in taxCost) && taxCost.outOfScopeForVITA;
+            if (!stayWithinVitaScope || !aotcPointOutOfScopeForVITA || !includedOutOfScopeAotcPoint) {
+                aotcExpenseCosts.push({
+                    aotcQualifiedExpenses: minAotcExpenses + i,
+                    ...taxCost,
+                });
+                if (stayWithinVitaScope && aotcPointOutOfScopeForVITA) {
+                    includedOutOfScopeAotcPoint = true;
+                }
+            }
         }
 
         if (
