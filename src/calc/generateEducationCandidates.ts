@@ -29,6 +29,17 @@ export type GenerateEducationCandidatesParams = {
     stayWithinVitaScope: boolean
     input: OptimizedEducationInput
     expenseCosts: readonly (readonly StudentExpenseCost[])[]
+    maxHeadroom: number
+};
+
+export type EducationCreditMaxConstraints = {
+    llcExpenses?: number
+    nonrefundableCredit?: number
+};
+
+export type GenerateEducationCandidatesResult = {
+    candidates: EducationCreditCandidate[][]
+    maxConstraints: EducationCreditMaxConstraints
 };
 
 type CalculatedStudentExpenseCost = StudentExpense & {
@@ -97,6 +108,101 @@ function selectRegimePoints(
     return inScopePoints.length > 0 ? inScopePoints : regimePoints.slice(0, 1);
 }
 
+function withLlcExpenses(
+    candidate: EducationCreditCandidate,
+    llcExpenses: number,
+    rules: LlcRules,
+    agi: number,
+): EducationCreditCandidate {
+    const nonrefundableCredit = calculateLlcCredit(llcExpenses, rules, agi);
+    return {
+        ...candidate,
+        llcExpenses,
+        nonrefundableCredit,
+        adjustedBenefit: nonrefundableCredit - candidate.cost,
+    };
+}
+
+// Prune LLC candidates with LLC expenses above the given limit.
+function capAboveLimitLlcCandidates(
+    candidatesByStudent: readonly (readonly EducationCreditCandidate[])[],
+    llcExpensesLimit: number,
+    rules: LlcRules,
+    agi: number,
+): EducationCreditCandidate[][] {
+    return candidatesByStudent.map((candidates) => {
+        const llcCandidates = candidates.filter(({regime}) => regime === "LLC");
+        const [baseCandidate] = llcCandidates;
+        if (!baseCandidate) {
+            return [...candidates];
+        }
+
+        const baseQualifiedExpenses = baseCandidate.studentExpense.llcQualifiedExpenses ?? baseCandidate.llcExpenses;
+        const limitedLlcCandidates = baseQualifiedExpenses > llcExpensesLimit
+            ? [withLlcExpenses(baseCandidate, llcExpensesLimit, rules, agi)]
+            : llcCandidates.filter(({studentExpense, llcExpenses}) =>
+                (studentExpense.llcQualifiedExpenses ?? llcExpenses) <= llcExpensesLimit,
+            );
+
+        return [
+            ...candidates.filter(({regime}) => regime !== "LLC"),
+            ...limitedLlcCandidates,
+        ];
+    });
+}
+
+// Generate "synthetic" LLC candidates.
+// When the sum of all the "base" (lowest) LLC candidates per student is above the constraint on LLC
+// expense benefit (either statutory or derived from the nonrefundable credit headroom), create
+// additional candidates with fewer expenses but the same cost. That permits the LP solver to
+// accurately model forgoing excess LLC expenses.
+function generateLlcSyntheticCandidates(
+    candidatesByStudent: readonly (readonly EducationCreditCandidate[])[],
+    llcExpensesConstraint: number,
+    rules: LlcRules,
+    agi: number,
+): EducationCreditCandidate[][] {
+    const baseCandidates = candidatesByStudent.map((candidates) =>
+        candidates.find(({regime}) => regime === "LLC"),
+    );
+    const baseExpenses = baseCandidates.map((candidate) => candidate?.llcExpenses ?? 0);
+    if (baseExpenses.reduce((total, expenses) => total + expenses, 0) <= llcExpensesConstraint) {
+        return candidatesByStudent.map(() => []);
+    }
+
+    return candidatesByStudent.map((_, studentIndex) => {
+        const baseCandidate = baseCandidates[studentIndex];
+        if (!baseCandidate) {
+            return [];
+        }
+
+        const otherStudentsExpenseSums = new Set([0]);
+        baseExpenses.forEach((otherExpense, otherStudentIndex) => {
+            if (otherStudentIndex === studentIndex) {
+                return;
+            }
+            [...otherStudentsExpenseSums].forEach((sum) => {
+                otherStudentsExpenseSums.add(Math.min(llcExpensesConstraint, sum + otherExpense));
+            });
+        });
+
+        const reducedExpenses = new Set<number>();
+        otherStudentsExpenseSums.forEach((otherExpenseSum) => {
+            const expense = Math.min(
+                baseCandidate.llcExpenses,
+                Math.max(0, llcExpensesConstraint - otherExpenseSum),
+            );
+            if (expense < baseCandidate.llcExpenses) {
+                reducedExpenses.add(expense);
+            }
+        });
+
+        return [...reducedExpenses].map((llcExpenses) =>
+            withLlcExpenses(baseCandidate, llcExpenses, rules, agi),
+        );
+    });
+}
+
 // Generate the candidate points for a regime (either AOTC or LLC).
 function generateRegimeCandidates(
     rules: FederalTaxRules,
@@ -134,7 +240,7 @@ function generateRegimeCandidates(
             studentIndex,
             regime,
             studentExpense: {llcQualifiedExpenses: rawExpenses},
-            llcExpenses: Math.max(0, rawExpenses),
+            llcExpenses: Math.min(Math.max(0, rawExpenses), rules.llc!.qualifiedExpenseCap),
             nonrefundableCredit: llcCredit,
             adjustedBenefit: llcCredit - cost,
             refundableBenefit: cost === 0 ? 0 : -cost,
@@ -149,11 +255,17 @@ export function generateEducationCandidates({
                                                 stayWithinVitaScope,
                                                 input,
                                                 expenseCosts,
-                                            }: GenerateEducationCandidatesParams): EducationCreditCandidate[][] {
-    return expenseCosts.map((studentExpenseCosts, studentIndex) => {
-        const llcPoints = rules.llc
-            ? selectRegimePoints(studentExpenseCosts, "LLC", stayWithinVitaScope)
-            : [];
+                                                maxHeadroom,
+                                            }: GenerateEducationCandidatesParams): GenerateEducationCandidatesResult {
+    const selectedLlcPoints = rules.llc
+        ? expenseCosts.map((studentExpenseCosts) =>
+            selectRegimePoints(studentExpenseCosts, "LLC", stayWithinVitaScope),
+        )
+        : expenseCosts.map(() => []);
+    const generateCandidates = (
+        llcPointsByStudent: readonly (readonly CalculatedStudentExpenseCost[])[],
+    ): EducationCreditCandidate[][] => expenseCosts.map((studentExpenseCosts, studentIndex) => {
+        const llcPoints = llcPointsByStudent[studentIndex];
         const baselineLlc = llcPoints[0];
         const baseline = baselineLlc ?? studentExpenseCosts.find(isCalculatedStudentExpenseCost);
         const llcBaseCost = (baseline ? baseline.federalCost + baseline.stateCost : 0) + 1;
@@ -177,7 +289,7 @@ export function generateEducationCandidates({
                 rules,
                 stayWithinVitaScope,
                 input,
-                studentExpenseCosts,
+                llcPoints,
                 studentIndex,
                 "LLC",
                 llcBaseCost,
@@ -186,4 +298,76 @@ export function generateEducationCandidates({
 
         return [...aotcCandidates, ...llcCandidates];
     });
+
+    const generatedCandidates = generateCandidates(selectedLlcPoints);
+    const baseCandidates = rules.llc
+        ? capAboveLimitLlcCandidates(
+            generatedCandidates,
+            rules.llc.qualifiedExpenseCap,
+            rules.llc,
+            input.agi,
+        )
+        : generatedCandidates;
+    const initialMaxConstraints = calculateMaxConstraints(rules, input, baseCandidates, maxHeadroom);
+    const candidatesWithLlcLimit = rules.llc && initialMaxConstraints.llcExpenses !== undefined
+        ? capAboveLimitLlcCandidates(baseCandidates, initialMaxConstraints.llcExpenses, rules.llc, input.agi)
+        : baseCandidates;
+    const llcSyntheticCandidates = rules.llc && initialMaxConstraints.llcExpenses !== undefined
+        ? generateLlcSyntheticCandidates(
+            candidatesWithLlcLimit,
+            initialMaxConstraints.llcExpenses,
+            rules.llc,
+            input.agi,
+        )
+        : expenseCosts.map(() => []);
+    const candidates = candidatesWithLlcLimit.map((studentCandidates, studentIndex) => [
+        ...studentCandidates,
+        ...llcSyntheticCandidates[studentIndex],
+    ]);
+
+    return {
+        candidates,
+        maxConstraints: calculateMaxConstraints(rules, input, candidates, maxHeadroom),
+    };
+}
+
+function calculateMaxConstraints(
+    rules: FederalTaxRules,
+    input: OptimizedEducationInput,
+    candidates: readonly (readonly EducationCreditCandidate[])[],
+    maxHeadroom: number,
+): EducationCreditMaxConstraints {
+    const availableHeadroom = Math.max(0, maxHeadroom);
+    const maxConstraints: EducationCreditMaxConstraints = {};
+
+    if (rules.llc) {
+        const phasedOutCreditRate = rules.llc.creditRate * getPhaseoutFactor(
+            input.agi,
+            rules.llc.phaseoutStart,
+            rules.llc.phaseoutRange,
+        );
+        const expensesSufficientForHeadroom = availableHeadroom === 0
+            ? 0
+            : phasedOutCreditRate > 0
+                ? availableHeadroom / phasedOutCreditRate
+                : Number.POSITIVE_INFINITY;
+        const maxLlcExpenses = Math.min(
+            rules.llc.qualifiedExpenseCap,
+            expensesSufficientForHeadroom,
+        );
+        const totalMaxLlcExpenses = candidates.reduce((total, studentCandidates) =>
+            total + studentCandidates.reduce((max, candidate) => Math.max(max, candidate.llcExpenses), 0), 0);
+
+        if (totalMaxLlcExpenses > maxLlcExpenses) {
+            maxConstraints.llcExpenses = maxLlcExpenses;
+        }
+    }
+
+    const totalMaxNonrefundableCredit = candidates.reduce((total, studentCandidates) =>
+        total + studentCandidates.reduce((max, candidate) => Math.max(max, candidate.nonrefundableCredit), 0), 0);
+    if (totalMaxNonrefundableCredit >= availableHeadroom) {
+        maxConstraints.nonrefundableCredit = availableHeadroom;
+    }
+
+    return maxConstraints;
 }

@@ -12,10 +12,18 @@ function generate(
     expenseCosts: readonly (readonly StudentExpenseCost[])[],
     overrides: Partial<Parameters<typeof generateEducationCandidates>[0]> = {},
 ): EducationCreditCandidate[][] {
+    return generateResult(expenseCosts, overrides).candidates;
+}
+
+function generateResult(
+    expenseCosts: readonly (readonly StudentExpenseCost[])[],
+    overrides: Partial<Parameters<typeof generateEducationCandidates>[0]> = {},
+) {
     return generateEducationCandidates({
         rules: rules2026,
         input: {agi: 80_000, students: []},
         stayWithinVitaScope: false,
+        maxHeadroom: 10_000,
         expenseCosts,
         ...overrides,
     });
@@ -198,6 +206,158 @@ describe("generateEducationCandidates", () => {
             ["AOTC", 2000, 234, 1766],
             ["LLC", 1000, -1, 201],
             ["LLC", 3000, 24, 576],
+        ]);
+    });
+
+    it("adds base-cost LLC reductions to support every selection under the shared cap", () => {
+        const llcCandidates = generate([
+            [{llcQualifiedExpenses: 7000, federalCost: 100, stateCost: 0, outOfScopeForVITA: false}],
+            [{llcQualifiedExpenses: 7000, federalCost: 200, stateCost: 0, outOfScopeForVITA: false}],
+            [{llcQualifiedExpenses: 7000, federalCost: 300, stateCost: 0, outOfScopeForVITA: false}],
+        ]).map((candidates) => candidates.filter(({regime}) => regime === "LLC"));
+
+        expect(llcCandidates.map((candidates) => candidates.map(({llcExpenses}) => llcExpenses)))
+            .toEqual([[7000, 3000, 0], [7000, 3000, 0], [7000, 3000, 0]]);
+        llcCandidates.forEach((candidates) => {
+            expect(new Set(candidates.map(({cost}) => cost))).toEqual(new Set([-1]));
+        });
+
+        for (let selection = 1; selection < 1 << llcCandidates.length; selection++) {
+            const selectedStudents = llcCandidates.filter((_, studentIndex) => selection & (1 << studentIndex));
+            let possibleExpenseTotals = [0];
+            for (const studentCandidates of selectedStudents) {
+                possibleExpenseTotals = possibleExpenseTotals.flatMap((total) =>
+                    studentCandidates
+                        .map(({llcExpenses}) => total + llcExpenses)
+                        .filter((total) => total <= rules2026.llc!.qualifiedExpenseCap),
+                );
+            }
+
+            expect(Math.max(...possibleExpenseTotals)).toBe(
+                Math.min(rules2026.llc!.qualifiedExpenseCap, selectedStudents.length * 7000),
+            );
+        }
+    });
+
+    it("generates synthetic LLC points from the calculated expense constraint", () => {
+        const result = generateResult([
+            [{llcQualifiedExpenses: 5000, federalCost: 100, stateCost: 0, outOfScopeForVITA: false}],
+            [{llcQualifiedExpenses: 1, federalCost: 200, stateCost: 0, outOfScopeForVITA: false}],
+            [{llcQualifiedExpenses: 2, federalCost: 300, stateCost: 0, outOfScopeForVITA: false}],
+        ], {maxHeadroom: 1000});
+
+        expect(result.maxConstraints.llcExpenses).toBe(5000);
+        expect(result.candidates[0]
+            .filter(({regime}) => regime === "LLC")
+            .map(({llcExpenses}) => llcExpenses),
+        ).toEqual([5000, 4999, 4998, 4997]);
+        expect(result.candidates[0]
+            .filter(({regime}) => regime === "LLC")
+            .map(({studentExpense}) => studentExpense),
+        ).toEqual(Array.from({length: 4}, () => ({llcQualifiedExpenses: 5000})));
+    });
+
+    it("removes LLC points above the statutory expense cap", () => {
+        const candidates = generate([[
+            {llcQualifiedExpenses: 12000, federalCost: 100, stateCost: 0, outOfScopeForVITA: false},
+            {
+                llcQualifiedExpenses: rules2026.llc!.qualifiedExpenseCap,
+                federalCost: 150,
+                stateCost: 0,
+                outOfScopeForVITA: false
+            },
+            {llcQualifiedExpenses: 14000, federalCost: 200, stateCost: 0, outOfScopeForVITA: false},
+        ]])[0];
+        const llcCandidates = candidates.filter(({regime}) => regime === "LLC");
+
+        expect(llcCandidates.map(({studentExpense, llcExpenses, cost}) => ({
+            studentExpense,
+            llcExpenses,
+            cost
+        }))).toEqual([
+            {studentExpense: {llcQualifiedExpenses: 12000}, llcExpenses: rules2026.llc!.qualifiedExpenseCap, cost: -1},
+        ]);
+    });
+
+    it("removes non-base LLC points above the statutory expense cap", () => {
+        const candidates = generate([[
+            {llcQualifiedExpenses: 8000, federalCost: 100, stateCost: 0, outOfScopeForVITA: false},
+            {llcQualifiedExpenses: 12000, federalCost: 150, stateCost: 0, outOfScopeForVITA: false},
+            {llcQualifiedExpenses: 9000, federalCost: 125, stateCost: 0, outOfScopeForVITA: false},
+        ]])[0].filter(({regime}) => regime === "LLC");
+
+        expect(candidates.map(({llcExpenses}) => llcExpenses)).toEqual([8000, 9000]);
+    });
+
+    it("generates LLC reductions for every combination of other students' base expenses", () => {
+        const candidates = generate([
+            [{llcQualifiedExpenses: 10000, federalCost: 100, stateCost: 0, outOfScopeForVITA: false}],
+            [{llcQualifiedExpenses: 1, federalCost: 20, stateCost: 0, outOfScopeForVITA: false}],
+            [{llcQualifiedExpenses: 2, federalCost: 30, stateCost: 0, outOfScopeForVITA: false}],
+        ]);
+        const firstStudentLlcCandidates = candidates[0].filter(({regime}) => regime === "LLC");
+
+        expect(firstStudentLlcCandidates.map(({llcExpenses}) => llcExpenses))
+            .toEqual([10000, 9999, 9998, 9997]);
+        expect(firstStudentLlcCandidates.map(({cost}) => cost)).toEqual([-1, -1, -1, -1]);
+        expect(firstStudentLlcCandidates.map(({studentExpense}) => studentExpense))
+            .toEqual(Array.from({length: 4}, () => ({llcQualifiedExpenses: 10000})));
+    });
+
+    it("returns an LLC expense limit based on headroom and phaseout only when needed", () => {
+        const expenseLimited = generateResult([
+            [{llcQualifiedExpenses: 4000, federalCost: 0, stateCost: 0, outOfScopeForVITA: false}],
+            [{llcQualifiedExpenses: 4000, federalCost: 0, stateCost: 0, outOfScopeForVITA: false}],
+        ], {input: {agi: 165_000, students: []}, maxHeadroom: 1000});
+        const constraintNotNeeded = generateResult([[
+            {llcQualifiedExpenses: 0, federalCost: 0, stateCost: 0, outOfScopeForVITA: false},
+            {llcQualifiedExpenses: 4000, federalCost: 0, stateCost: 0, outOfScopeForVITA: false},
+        ]], {input: {agi: 165_000, students: []}, maxHeadroom: 1000});
+
+        expect(expenseLimited.maxConstraints.llcExpenses).toBeCloseTo(1000 / (0.2 * 0.75));
+        expect(constraintNotNeeded.maxConstraints.llcExpenses).toBeUndefined();
+        expect(constraintNotNeeded.candidates[0]
+            .filter(({regime}) => regime === "LLC")
+            .map(({llcExpenses}) => llcExpenses),
+        ).toEqual([0, 4000]);
+    });
+
+    it("caps the LLC expense limit at the statutory cap", () => {
+        const result = generateResult([
+            [{llcQualifiedExpenses: 7000, federalCost: 0, stateCost: 0, outOfScopeForVITA: false}],
+            [{llcQualifiedExpenses: 7000, federalCost: 0, stateCost: 0, outOfScopeForVITA: false}],
+        ], {maxHeadroom: 10_000});
+
+        expect(result.maxConstraints.llcExpenses).toBe(rules2026.llc!.qualifiedExpenseCap);
+    });
+
+    it("returns the nonrefundable headroom limit only when candidates can reach it", () => {
+        const expenseCosts: StudentExpenseCost[][] = [0, 1].map(() => [
+            {aotcQualifiedExpenses: 0, federalCost: 0, stateCost: 0, outOfScopeForVITA: false},
+            {aotcQualifiedExpenses: 4000, federalCost: 0, stateCost: 0, outOfScopeForVITA: false},
+            {llcQualifiedExpenses: 0, federalCost: 0, stateCost: 0, outOfScopeForVITA: false},
+            {llcQualifiedExpenses: 10_000, federalCost: 0, stateCost: 0, outOfScopeForVITA: false},
+        ]);
+        const notReachable = generateResult(expenseCosts, {maxHeadroom: 5000});
+        const reachable = generateResult(expenseCosts, {maxHeadroom: 4000});
+
+        expect(notReachable.maxConstraints.nonrefundableCredit).toBeUndefined();
+        expect(reachable.maxConstraints.nonrefundableCredit).toBe(4000);
+    });
+
+    it("caps the base LLC point above the calculated headroom limit", () => {
+        const result = generateResult([[
+            {llcQualifiedExpenses: 7000, federalCost: 100, stateCost: 0, outOfScopeForVITA: false},
+            {llcQualifiedExpenses: 4000, federalCost: 150, stateCost: 0, outOfScopeForVITA: false},
+        ]], {maxHeadroom: 1000});
+        const llcCandidates = result.candidates[0].filter(({regime}) => regime === "LLC");
+
+        expect(result.maxConstraints.llcExpenses).toBeUndefined();
+        expect(llcCandidates.map(({llcExpenses, cost}) => ({llcExpenses, cost}))).toEqual([
+            {llcExpenses: 5000, cost: -1},
+        ]);
+        expect(llcCandidates.map(({studentExpense}) => studentExpense)).toEqual([
+            {llcQualifiedExpenses: 7000},
         ]);
     });
 });
