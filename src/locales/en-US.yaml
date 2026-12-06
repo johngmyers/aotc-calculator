@@ -101,9 +101,11 @@ medicalExpensesLabel: Medical and dental expenses
 saltLabel: State and local taxes
 otherItemizedExpensesLabel: Interest, casualty losses, and other itemized deductions
 chartCostLabel: Total cost
+chartCostAxisLabel: Cost
 chartFederalCostLabel: Federal-only cost
 chartStateCostLabel: State cost
-chartCreditLabel: AOTC
+chartAotcLabel: AOTC
+chartLlcLabel: LLC
 chartXAxisLabel: "Student's qualified expenses"
 stateOfResidenceLabel: State of residence
 stateNameAK: Alaska

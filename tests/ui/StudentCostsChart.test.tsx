@@ -34,24 +34,25 @@ vi.mock("recharts", async (importOriginal) => {
 });
 
 const samplePoints: StudentCostChartPoint[] = [
-    {aotcQualifiedExpenses: 100, cost: 0, federalCost: 0, stateCost: 0, credit: 100, outOfScopeForVITA: false},
-    {aotcQualifiedExpenses: 2000, cost: 132, federalCost: 132, stateCost: 0, credit: 2000, outOfScopeForVITA: false},
-    {aotcQualifiedExpenses: 4000, cost: 352, federalCost: 352, stateCost: 0, credit: 2500, outOfScopeForVITA: false},
-    {aotcQualifiedExpenses: 5000, cost: 462, federalCost: 462, stateCost: 0, credit: 2500, outOfScopeForVITA: false},
+    {qualifiedExpenses: 100, cost: 0, federalCost: 0, stateCost: 0, credit: 100, outOfScopeForVITA: false},
+    {qualifiedExpenses: 2000, cost: 132, federalCost: 132, stateCost: 0, credit: 2000, outOfScopeForVITA: false},
+    {qualifiedExpenses: 4000, cost: 352, federalCost: 352, stateCost: 0, credit: 2500, outOfScopeForVITA: false},
+    {qualifiedExpenses: 5000, cost: 462, federalCost: 462, stateCost: 0, credit: 2500, outOfScopeForVITA: false},
 ];
 
 describe("StudentCostChart", () => {
     const t = makePigLatinTranslator();
     it("renders both series paths and Pig Latin translated axis/legend labels", async () => {
-        const {container} = render(<StudentCostChart points={samplePoints} t={t}/>);
+        const {container} = render(<StudentCostChart points={samplePoints} creditLabel={t("chartAotcLabel")} t={t}/>);
 
         await waitFor(() => {
             expect(container.querySelectorAll(".recharts-line-curve")).toHaveLength(2);
         });
 
-        expect(screen.getAllByText(t("chartCostLabel")).length).toBeGreaterThanOrEqual(1);
-        expect(screen.getAllByText(t("chartCreditLabel")).length).toBeGreaterThanOrEqual(1);
-        expect(screen.getByText(t("chartXAxisLabel"))).toBeTruthy();
+        expect(screen.getAllByText("Otaltay ostcay").length).toBeGreaterThanOrEqual(1);
+        expect(screen.getAllByText("AOTC-ay").length).toBeGreaterThanOrEqual(1);
+        expect(screen.getByText("Ostcay")).toBeTruthy();
+        expect(screen.getByText("Udentstay'say ualifiedqay expensesyay")).toBeTruthy();
     });
 
     it("does not clip lower AOTC values when maxNetBenefit exceeds minCredit", async () => {
@@ -65,7 +66,7 @@ describe("StudentCostChart", () => {
         expect(creditTicks[0]).toBeLessThanOrEqual(minCredit);
         expect(creditDomain[1] - creditDomain[0]).toBeCloseTo(costDomain[1] - costDomain[0], 6);
 
-        render(<StudentCostChart points={samplePoints} t={t}/>);
+        render(<StudentCostChart points={samplePoints} creditLabel={t("chartAotcLabel")} t={t}/>);
 
         await waitFor(() => {
             expect(screen.getAllByText("$0").length).toBeGreaterThanOrEqual(1);
@@ -73,7 +74,7 @@ describe("StudentCostChart", () => {
     });
 
     it("handles an empty points array without crashing", async () => {
-        const {container} = render(<StudentCostChart points={[]} t={t}/>);
+        const {container} = render(<StudentCostChart points={[]} creditLabel={t("chartAotcLabel")} t={t}/>);
 
         await waitFor(() => {
             expect(container.querySelector("[data-stale='false']")).toBeTruthy();
@@ -81,7 +82,8 @@ describe("StudentCostChart", () => {
     });
 
     it("settles deferred updates when points prop changes", async () => {
-        const {container, rerender} = render(<StudentCostChart points={samplePoints} t={t}/>);
+        const {container, rerender} = render(<StudentCostChart points={samplePoints} creditLabel={t("chartAotcLabel")}
+                                                               t={t}/>);
 
         await waitFor(() => {
             expect(container.querySelector("[data-stale='false']")).toBeTruthy();
@@ -89,7 +91,7 @@ describe("StudentCostChart", () => {
 
         const updatedPoints: StudentCostChartPoint[] = [
             {
-                aotcQualifiedExpenses: 1000,
+                qualifiedExpenses: 1000,
                 cost: 200,
                 federalCost: 200,
                 stateCost: 0,
@@ -97,7 +99,7 @@ describe("StudentCostChart", () => {
                 outOfScopeForVITA: false
             },
             {
-                aotcQualifiedExpenses: 4000,
+                qualifiedExpenses: 4000,
                 cost: 500,
                 federalCost: 500,
                 stateCost: 0,
@@ -106,7 +108,7 @@ describe("StudentCostChart", () => {
             },
         ];
 
-        rerender(<StudentCostChart points={updatedPoints} t={t}/>);
+        rerender(<StudentCostChart points={updatedPoints} creditLabel={t("chartAotcLabel")} t={t}/>);
 
         await waitFor(() => {
             expect(container.querySelector("[data-stale='false']")).toBeTruthy();
@@ -117,7 +119,7 @@ describe("StudentCostChart", () => {
     it("shows a federal-only line and total, federal, and state costs in the hover when state costs exist", async () => {
         const pointsWithStateCost: StudentCostChartPoint[] = [
             {
-                aotcQualifiedExpenses: 100,
+                qualifiedExpenses: 100,
                 cost: 100,
                 federalCost: 80,
                 stateCost: 20,
@@ -125,7 +127,7 @@ describe("StudentCostChart", () => {
                 outOfScopeForVITA: false
             },
             {
-                aotcQualifiedExpenses: 2000,
+                qualifiedExpenses: 2000,
                 cost: 300,
                 federalCost: 220,
                 stateCost: 80,
@@ -133,7 +135,8 @@ describe("StudentCostChart", () => {
                 outOfScopeForVITA: false
             },
         ];
-        const {container} = render(<StudentCostChart points={pointsWithStateCost} t={t}/>);
+        const {container} = render(<StudentCostChart points={pointsWithStateCost} creditLabel={t("chartAotcLabel")}
+                                                     t={t}/>);
 
         await waitFor(() => {
             expect(container.querySelectorAll(".recharts-line-curve")).toHaveLength(3);
@@ -157,7 +160,7 @@ describe("StudentCostChart", () => {
     it("uses distinct line patterns for federal-only cost and AOTC", async () => {
         const pointsWithStateCost: StudentCostChartPoint[] = [
             {
-                aotcQualifiedExpenses: 100,
+                qualifiedExpenses: 100,
                 cost: 100,
                 federalCost: 80,
                 stateCost: 20,
@@ -165,7 +168,7 @@ describe("StudentCostChart", () => {
                 outOfScopeForVITA: false
             },
             {
-                aotcQualifiedExpenses: 2000,
+                qualifiedExpenses: 2000,
                 cost: 300,
                 federalCost: 220,
                 stateCost: 80,
@@ -173,7 +176,8 @@ describe("StudentCostChart", () => {
                 outOfScopeForVITA: false
             },
         ];
-        const {container} = render(<StudentCostChart points={pointsWithStateCost} t={t}/>);
+        const {container} = render(<StudentCostChart points={pointsWithStateCost} creditLabel={t("chartAotcLabel")}
+                                                     t={t}/>);
 
         await waitFor(() => {
             expect(container.querySelectorAll(".recharts-line-curve")).toHaveLength(3);
@@ -186,6 +190,79 @@ describe("StudentCostChart", () => {
             "2 6",
         ]);
         expect(curves[2].getAttribute("stroke-linecap")).toBe("round");
+    });
+
+    it("renders the selected LLC credit line with the AOTC style and LLC axis label", async () => {
+        const llcPoints: StudentCostChartPoint[] = [
+            {qualifiedExpenses: 1000, cost: 100, federalCost: 100, stateCost: 0, credit: 600, outOfScopeForVITA: false},
+            {
+                qualifiedExpenses: 2000,
+                cost: 200,
+                federalCost: 200,
+                stateCost: 0,
+                credit: 1200,
+                outOfScopeForVITA: false
+            },
+        ];
+        const {container} = render(<StudentCostChart points={llcPoints} creditLabel={t("chartLlcLabel")} t={t}/>);
+
+        await waitFor(() => {
+            expect(container.querySelectorAll(".recharts-line-curve")).toHaveLength(2);
+        });
+
+        expect(screen.getByText("Ostcay")).toBeTruthy();
+        expect(screen.queryByText("AOTC-ay")).toBeNull();
+        expect(screen.getAllByText("LLC-ay").length).toBeGreaterThanOrEqual(1);
+        const creditCurve = container.querySelectorAll(".recharts-line-curve")[1];
+        expect(creditCurve.getAttribute("stroke")).toBe("#0d9488");
+        expect(creditCurve.getAttribute("stroke-dasharray")).toBe("2 6");
+        expect(creditCurve.getAttribute("stroke-linecap")).toBe("round");
+    });
+
+    it("shows LLC in the hover and omits AOTC when hovering an LLC-only point", async () => {
+        const llcPoints: StudentCostChartPoint[] = [
+            {qualifiedExpenses: 1000, cost: 50, federalCost: 50, stateCost: 0, credit: 200, outOfScopeForVITA: false},
+            {qualifiedExpenses: 2000, cost: 100, federalCost: 100, stateCost: 0, credit: 400, outOfScopeForVITA: false},
+        ];
+        const {container} = render(<StudentCostChart points={llcPoints} creditLabel={t("chartLlcLabel")} t={t}/>);
+
+        await waitFor(() => {
+            expect(container.querySelectorAll(".recharts-line-curve")).toHaveLength(2);
+        });
+
+        const surface = container.querySelector(".recharts-surface");
+        expect(surface).toBeTruthy();
+        fireEvent.mouseMove(surface!, {clientX: 120, clientY: 140});
+
+        await waitFor(() => {
+            const tooltipItems = container.querySelectorAll(".recharts-tooltip-item");
+            expect(Array.from(tooltipItems, (item) => item.textContent)).toEqual([
+                "Otaltay ostcay: $50",
+                "LLC-ay: $200",
+            ]);
+        });
+    });
+
+    it("shows AOTC in the hover and omits LLC when hovering an AOTC-only point", async () => {
+        const {container} = render(
+            <StudentCostChart points={samplePoints} creditLabel={t("chartAotcLabel")} t={t}/>,
+        );
+
+        await waitFor(() => {
+            expect(container.querySelectorAll(".recharts-line-curve")).toHaveLength(2);
+        });
+
+        const surface = container.querySelector(".recharts-surface");
+        expect(surface).toBeTruthy();
+        fireEvent.mouseMove(surface!, {clientX: 120, clientY: 140});
+
+        await waitFor(() => {
+            const tooltipItems = container.querySelectorAll(".recharts-tooltip-item");
+            expect(Array.from(tooltipItems, (item) => item.textContent)).toEqual([
+                "Otaltay ostcay: $0",
+                "AOTC-ay: $100",
+            ]);
+        });
     });
 });
 
@@ -205,7 +282,7 @@ describe("computeAlignedDomains", () => {
     it("does not anchor axes to 0 when values sit well above 0", () => {
         const elevatedPoints: StudentCostChartPoint[] = [
             {
-                aotcQualifiedExpenses: 2000,
+                qualifiedExpenses: 2000,
                 cost: 8000,
                 federalCost: 8000,
                 stateCost: 0,
@@ -213,7 +290,7 @@ describe("computeAlignedDomains", () => {
                 outOfScopeForVITA: false
             },
             {
-                aotcQualifiedExpenses: 4000,
+                qualifiedExpenses: 4000,
                 cost: 8500,
                 federalCost: 8500,
                 stateCost: 0,

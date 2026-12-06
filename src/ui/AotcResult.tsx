@@ -27,6 +27,7 @@ export type AotcResultProps = {
 type StudentBreakdownProps = {
     studentName: string;
     costChartPoints: readonly StudentCostChartPoint[];
+    creditLabel: string;
     t: Translator;
 };
 
@@ -37,12 +38,12 @@ function incrementalCostBreakdown(t: Translator, federalCost: number, stateCost:
     })}`;
 }
 
-function StudentBreakdownSection({studentName, costChartPoints, t}: StudentBreakdownProps) {
+function StudentBreakdownSection({studentName, costChartPoints, creditLabel, t}: StudentBreakdownProps) {
     const subsectionId = useId();
     return (
         <section aria-labelledby={subsectionId}>
             <h3 id={subsectionId}>{studentName}</h3>
-            <StudentCostChart points={costChartPoints} t={t}/>
+            <StudentCostChart points={costChartPoints} creditLabel={creditLabel} t={t}/>
         </section>
     );
 }
@@ -120,37 +121,90 @@ export function AotcResult({
             const federalIncrementalCost = chosenFederalCost - baseFederalCost;
             const stateIncrementalCost = chosenStateCost - baseStateCost;
 
-            const costChartPoints: StudentCostChartPoint[] = candidates.flatMap((studentExpenseCost) => {
-                if ("errorCode" in studentExpenseCost) {
+            const isLlc = optStudent.llcQualifiedExpenses !== undefined;
+            const otherStudentsInput: AotcInput = {
+                ...optimalInput,
+                students: optimalInput.students.filter((_, studentIndex) => i !== studentIndex),
+            };
+            const otherStudentsAotcResult = calculateAotc(claimantTaxRules, otherStudentsInput);
+            const otherStudentsLlcResult = calculateLlc(claimantTaxRules, otherStudentsInput);
+            const otherStudentsNonrefundableCredit =
+                otherStudentsAotcResult.nonrefundableCredit + otherStudentsLlcResult.nonrefundableCredit;
+            const otherStudentsCreditUsage = {
+                remainingHeadroom: Math.max(0, usableTaxHeadroom - otherStudentsNonrefundableCredit),
+                aotcRefundableCredit: otherStudentsAotcResult.refundableCredit,
+                aotcNonrefundableCredit: otherStudentsAotcResult.nonrefundableCredit,
+                llcCredit: otherStudentsLlcResult.nonrefundableCredit,
+            };
+            const chartCandidates = candidates.flatMap((expenseCost) => {
+                if ("errorCode" in expenseCost) {
                     return [];
                 }
-                const aotcQualifiedExpenses = studentExpenseCost.aotcQualifiedExpenses;
-                if (aotcQualifiedExpenses === undefined) {
+                const qualifiedExpenses = isLlc
+                    ? expenseCost.llcQualifiedExpenses
+                    : expenseCost.aotcQualifiedExpenses;
+                if (qualifiedExpenses === undefined) {
                     return [];
                 }
-                if (stayWithinVitaScope && studentExpenseCost.outOfScopeForVITA &&
-                    aotcQualifiedExpenses !== optStudent.aotcQualifiedExpenses) {
+                if (
+                    stayWithinVitaScope &&
+                    expenseCost.outOfScopeForVITA &&
+                    qualifiedExpenses !== (optStudent.llcQualifiedExpenses ?? optStudent.aotcQualifiedExpenses)
+                ) {
                     return [];
                 }
+                return [{expenseCost, qualifiedExpenses}];
+            });
+            const costChartPoints: StudentCostChartPoint[] = chartCandidates.map(({expenseCost, qualifiedExpenses}) => {
                 const pointInput: AotcInput = {
                     ...optimalInput,
                     students: optimalInput.students.map((value, optIdx) =>
-                        i === optIdx ? {aotcQualifiedExpenses} : value,
+                        i === optIdx
+                            ? isLlc
+                                ? {llcQualifiedExpenses: qualifiedExpenses}
+                                : {aotcQualifiedExpenses: qualifiedExpenses}
+                            : value,
                     ),
                 };
+                const commonPoint = {
+                    qualifiedExpenses,
+                    cost: expenseCost.federalCost + expenseCost.stateCost,
+                    federalCost: expenseCost.federalCost,
+                    stateCost: expenseCost.stateCost,
+                    outOfScopeForVITA: expenseCost.outOfScopeForVITA,
+                };
+
+                if (isLlc) {
+                    const pointLlcResult = calculateLlc(claimantTaxRules, pointInput);
+                    return {
+                        ...commonPoint,
+                        credit: Math.min(
+                            otherStudentsCreditUsage.remainingHeadroom,
+                            Math.max(
+                                0,
+                                pointLlcResult.nonrefundableCredit - otherStudentsCreditUsage.llcCredit,
+                            ),
+                        ),
+                    };
+                }
+
                 const pointAotcResult = calculateAotc(claimantTaxRules, pointInput);
-                const pointUsableCredit =
-                    pointAotcResult.refundableCredit +
-                    Math.min(usableTaxHeadroom, pointAotcResult.nonrefundableCredit);
-                return [{
-                    aotcQualifiedExpenses,
-                    cost: studentExpenseCost.federalCost + studentExpenseCost.stateCost,
-                    federalCost: studentExpenseCost.federalCost,
-                    stateCost: studentExpenseCost.stateCost,
-                    credit: pointUsableCredit,
-                    outOfScopeForVITA: studentExpenseCost.outOfScopeForVITA,
-                }];
-            });
+                const pointRefundableAotc = Math.max(
+                    0,
+                    pointAotcResult.refundableCredit - otherStudentsCreditUsage.aotcRefundableCredit,
+                );
+                const pointNonrefundableAotc = Math.max(
+                    0,
+                    pointAotcResult.nonrefundableCredit - otherStudentsCreditUsage.aotcNonrefundableCredit,
+                );
+                return {
+                    ...commonPoint,
+                    credit: pointRefundableAotc + Math.min(
+                        otherStudentsCreditUsage.remainingHeadroom,
+                        pointNonrefundableAotc,
+                    ),
+                };
+            }).sort((a, b) => a.qualifiedExpenses - b.qualifiedExpenses);
 
             return {
                 studentName: studentNames[i],
@@ -253,6 +307,7 @@ export function AotcResult({
                     key={idx}
                     studentName={student.studentName}
                     costChartPoints={student.costChartPoints}
+                    creditLabel={t(student.isLlc ? "chartLlcLabel" : "chartAotcLabel")}
                     t={t}
                 />
             ))}

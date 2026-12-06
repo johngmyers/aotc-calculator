@@ -6,6 +6,12 @@ import type {StudentExpenseCost, StudentExpenseCosts} from "../../src/calc/optim
 import type {AotcInput} from "../../src/calc/calculateAotc.js";
 import {makePigLatinTranslator} from "./pigLatin.js";
 
+vi.mock("../../src/ui/StudentCostChart.js", () => ({
+    StudentCostChart: ({points}: { points: readonly unknown[] }) => (
+        <div className="recharts-responsive-container" data-chart-points={JSON.stringify(points)}/>
+    ),
+}));
+
 afterEach(() => {
     cleanup();
 });
@@ -371,7 +377,7 @@ describe("AotcResult", () => {
         expect(section.textContent).toContain("Otaltay incrementalyay ostcay: $125 ($100 ederalfay, $25 atestay)");
     });
 
-    it("ignores LLC-only expense entries when selecting and charting AOTC options", () => {
+    it("plots only selected AOTC points when LLC options are available", () => {
         const setOptimalEducationInput = vi.fn<(nextInput: AotcInput) => void>();
         render(
             <AotcResult
@@ -391,8 +397,15 @@ describe("AotcResult", () => {
             refundableIneligible: false,
             students: [{aotcQualifiedExpenses: 2_000}],
         });
-        expect(screen.getByRole("region", {name: "Esultsray"}).textContent)
-            .toContain("Ualifiedqay AOTC-ay expensesyay $2,000");
+        const chartPoints = JSON.parse(
+            screen.getByRole("region", {name: "Esultsray"})
+                .querySelector(".recharts-responsive-container")
+                ?.getAttribute("data-chart-points") ?? "[]",
+        ) as Array<{ qualifiedExpenses: number; credit: number }>;
+        expect(chartPoints).toEqual([
+            expect.objectContaining({qualifiedExpenses: 0, credit: 0}),
+            expect.objectContaining({qualifiedExpenses: 2_000, credit: 2_000}),
+        ]);
     });
 
     it("reports an LLC-first selection with usable and unusable LLC credit", () => {
@@ -425,6 +438,13 @@ describe("AotcResult", () => {
         expect(section.textContent).toContain("Unusableyay onrefundablenay editscray: $1,500");
         expect(section.textContent).toContain("Otaltay incrementalyay ostcay: $0");
         expect(section.textContent).toContain("Etnay enefitbay: $500");
+        const chartPoints = JSON.parse(
+            section.querySelector(".recharts-responsive-container")?.getAttribute("data-chart-points") ?? "[]",
+        ) as Array<{ qualifiedExpenses: number; cost: number; credit: number }>;
+        expect(chartPoints).toEqual([
+            expect.objectContaining({qualifiedExpenses: 10_000, cost: 100, credit: 500}),
+            expect.objectContaining({qualifiedExpenses: 11_000, cost: 200, credit: 500}),
+        ]);
     });
 
     it("omits usable LLC when its amount is zero", () => {
@@ -469,5 +489,136 @@ describe("AotcResult", () => {
         expect(section.textContent).toContain("Usableyay AOTC-ay: $2,500");
         expect(section.textContent).toContain("Usableyay LLC-ay: $100");
         expect(section.textContent).toContain("Unusableyay onrefundablenay editscray: $1,900");
+    });
+
+    it("plots only the selected AOTC credit with its corresponding expense costs", () => {
+        const setOptimalEducationInput = vi.fn<(nextInput: AotcInput) => void>();
+        render(
+            <AotcResult
+                {...defaultProps({
+                    setOptimalEducationInput,
+                    studentExpenseCosts: [[
+                        {aotcQualifiedExpenses: 0, federalCost: 0, stateCost: 0, outOfScopeForVITA: false},
+                        {aotcQualifiedExpenses: 4_000, federalCost: 100, stateCost: 0, outOfScopeForVITA: false},
+                        {llcQualifiedExpenses: 4_000, federalCost: 300, stateCost: 0, outOfScopeForVITA: false},
+                    ]],
+                })}
+            />,
+        );
+
+        expect(setOptimalEducationInput).toHaveBeenLastCalledWith({
+            agi: 80_000,
+            refundableIneligible: false,
+            students: [{aotcQualifiedExpenses: 4_000}],
+        });
+        const chartPoints = JSON.parse(
+            screen.getByRole("region", {name: "Esultsray"})
+                .querySelector(".recharts-responsive-container")
+                ?.getAttribute("data-chart-points") ?? "[]",
+        ) as Array<{ qualifiedExpenses: number; credit: number }>;
+        const overlapPoints = chartPoints.filter((point) => point.qualifiedExpenses === 4_000);
+
+        expect(overlapPoints).toHaveLength(1);
+        expect(overlapPoints[0]).toMatchObject({credit: 2_500});
+        expect(overlapPoints[0]).toHaveProperty("cost", 100);
+    });
+
+    it("plots LLC credit after fixed AOTC and LLC headroom usage by other students", () => {
+        render(
+            <AotcResult
+                {...defaultProps({
+                    claimantTaxBeforeNonrefundableCredits: 4_000,
+                    claimantNonrefundableCredits: 2_000,
+                    studentNames: ["Honoria", "Bertie", "Cecily"],
+                    studentExpenseCosts: [
+                        [
+                            {llcQualifiedExpenses: 1_000, federalCost: 0, stateCost: 0, outOfScopeForVITA: false},
+                            {llcQualifiedExpenses: 2_000, federalCost: 0, stateCost: 0, outOfScopeForVITA: false},
+                        ],
+                        [
+                            {aotcQualifiedExpenses: 4_000, federalCost: 0, stateCost: 0, outOfScopeForVITA: false},
+                        ],
+                        [
+                            {llcQualifiedExpenses: 2_500, federalCost: 0, stateCost: 0, outOfScopeForVITA: false},
+                        ],
+                    ],
+                })}
+            />,
+        );
+
+        const chartPoints = JSON.parse(
+            screen.getByRole("region", {name: "Esultsray"})
+                .querySelectorAll(".recharts-responsive-container")[0]
+                .getAttribute("data-chart-points") ?? "[]",
+        ) as Array<{ qualifiedExpenses: number; credit: number }>;
+
+        expect(chartPoints).toEqual([
+            expect.objectContaining({qualifiedExpenses: 1_000, credit: 0}),
+            expect.objectContaining({qualifiedExpenses: 2_000, credit: 0}),
+        ]);
+    });
+
+    it("plots AOTC after fixed AOTC and LLC headroom usage by other students while retaining refundable credit", () => {
+        render(
+            <AotcResult
+                {...defaultProps({
+                    claimantTaxBeforeNonrefundableCredits: 4_000,
+                    claimantNonrefundableCredits: 2_000,
+                    studentNames: ["Honoria", "Bertie", "Cecily"],
+                    studentExpenseCosts: [
+                        [
+                            {aotcQualifiedExpenses: 4_000, federalCost: 0, stateCost: 0, outOfScopeForVITA: false},
+                        ],
+                        [
+                            {aotcQualifiedExpenses: 4_000, federalCost: 0, stateCost: 0, outOfScopeForVITA: false},
+                        ],
+                        [
+                            {llcQualifiedExpenses: 2_500, federalCost: 0, stateCost: 0, outOfScopeForVITA: false},
+                        ],
+                    ],
+                })}
+            />,
+        );
+
+        const chartPoints = JSON.parse(
+            screen.getByRole("region", {name: "Esultsray"})
+                .querySelectorAll(".recharts-responsive-container")[0]
+                .getAttribute("data-chart-points") ?? "[]",
+        ) as Array<{ qualifiedExpenses: number; credit: number }>;
+
+        expect(chartPoints).toEqual([
+            expect.objectContaining({qualifiedExpenses: 4_000, credit: 1_000}),
+        ]);
+    });
+
+    it("plots zero usable AOTC when other students use the nonrefundable headroom and AOTC is nonrefundable", () => {
+        render(
+            <AotcResult
+                {...defaultProps({
+                    claimantRefundableIneligible: true,
+                    claimantTaxBeforeNonrefundableCredits: 4_000,
+                    claimantNonrefundableCredits: 2_000,
+                    studentNames: ["Honoria", "Bertie"],
+                    studentExpenseCosts: [
+                        [
+                            {aotcQualifiedExpenses: 4_000, federalCost: 0, stateCost: 0, outOfScopeForVITA: false},
+                        ],
+                        [
+                            {aotcQualifiedExpenses: 4_000, federalCost: 0, stateCost: 0, outOfScopeForVITA: false},
+                        ],
+                    ],
+                })}
+            />,
+        );
+
+        const chartPoints = JSON.parse(
+            screen.getByRole("region", {name: "Esultsray"})
+                .querySelectorAll(".recharts-responsive-container")[0]
+                .getAttribute("data-chart-points") ?? "[]",
+        ) as Array<{ qualifiedExpenses: number; credit: number }>;
+
+        expect(chartPoints).toEqual([
+            expect.objectContaining({qualifiedExpenses: 4_000, credit: 0}),
+        ]);
     });
 });

@@ -3,7 +3,7 @@ import {CartesianGrid, ComposedChart, Legend, Line, ResponsiveContainer, Tooltip
 import {Translator} from "./i18n.js";
 
 export type StudentCostChartPoint = {
-    aotcQualifiedExpenses: number;
+    qualifiedExpenses: number;
     cost: number;
     federalCost: number;
     stateCost: number;
@@ -13,6 +13,7 @@ export type StudentCostChartPoint = {
 
 export type StudentCostChartProps = {
     points: readonly StudentCostChartPoint[];
+    creditLabel: string;
     t: Translator;
     height?: number;
 };
@@ -126,21 +127,22 @@ export function computeAlignedDomains(points: readonly StudentCostChartPoint[]):
 
 export const StudentCostChart = memo(function StudentCostChart({
                                                                    points,
+                                                                   creditLabel,
                                                                    t,
                                                                    height = 280,
                                                                }: StudentCostChartProps) {
     const deferredPoints = useDeferredValue(points);
     const isStale = deferredPoints !== points;
     const costLabel = t("chartCostLabel");
+    const costAxisLabel = t("chartCostAxisLabel");
     const federalCostLabel = t("chartFederalCostLabel");
     const stateCostLabel = t("chartStateCostLabel");
-    const creditLabel = t("chartCreditLabel");
     const xAxisLabel = t("chartXAxisLabel");
     const hasStateCosts = deferredPoints.some((point) => point.stateCost !== 0);
 
     const {chartData, costDomain, creditDomain, costTicks, creditTicks} = useMemo(() => {
         const mapped = deferredPoints.map((pt) => ({
-            aotcQualifiedExpenses: pt.aotcQualifiedExpenses,
+            qualifiedExpenses: pt.qualifiedExpenses,
             cost: pt.cost,
             federalCost: pt.federalCost,
             stateCost: pt.stateCost,
@@ -165,7 +167,7 @@ export const StudentCostChart = memo(function StudentCostChart({
                 <ComposedChart data={chartData} margin={{top: 16, right: 32, left: 24, bottom: 28}}>
                     <CartesianGrid strokeDasharray="3 3"/>
                     <XAxis
-                        dataKey="aotcQualifiedExpenses"
+                        dataKey="qualifiedExpenses"
                         type="number"
                         domain={["dataMin", "dataMax"]}
                         tickFormatter={formatCurrency}
@@ -186,7 +188,7 @@ export const StudentCostChart = memo(function StudentCostChart({
                         tick={{fill: COST_COLOR, fontSize: 12}}
                         width={92}
                         label={{
-                            value: costLabel,
+                            value: costAxisLabel,
                             angle: -90,
                             position: "insideLeft",
                             fill: COST_COLOR,
@@ -268,18 +270,20 @@ export const StudentCostChart = memo(function StudentCostChart({
                             isAnimationActive={false}
                         />
                     )}
-                    <Line
-                        yAxisId="credit"
-                        type="monotone"
-                        dataKey="credit"
-                        name={creditLabel}
-                        stroke={CREDIT_COLOR}
-                        strokeWidth={2}
-                        strokeDasharray="2 6"
-                        strokeLinecap="round"
-                        dot={false}
-                        isAnimationActive={false}
-                    />
+                    {deferredPoints.length > 0 && (
+                        <Line
+                            yAxisId="credit"
+                            type="monotone"
+                            dataKey="credit"
+                            name={creditLabel}
+                            stroke={CREDIT_COLOR}
+                            strokeWidth={2}
+                            strokeDasharray="2 6"
+                            strokeLinecap="round"
+                            dot={false}
+                            isAnimationActive={false}
+                        />
+                    )}
                 </ComposedChart>
             </ResponsiveContainer>
         </div>
