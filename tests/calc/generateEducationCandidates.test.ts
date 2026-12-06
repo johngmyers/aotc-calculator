@@ -4,6 +4,7 @@ import {
     generateEducationCandidates,
     type EducationCreditCandidate,
 } from "../../src/calc/generateEducationCandidates.js";
+import {pruneDominatedEducationCandidates} from "../../src/calc/pruneEducationCandidates.js";
 import type {StudentExpenseCost} from "../../src/calc/optimizeEducation.js";
 
 const rules2026 = FederalRules[2026].mfj!;
@@ -176,6 +177,46 @@ describe("generateEducationCandidates", () => {
             .toBeCloseTo(152.1);
         llcCandidates.forEach(({adjustedBenefit}) => expect(adjustedBenefit).toBeCloseTo(126.05));
         expect(llcCandidates.reduce((total, {adjustedBenefit}) => total + adjustedBenefit, 0)).toBeCloseTo(252.1);
+    });
+
+    it("prunes dominated points separately while retaining flat-cost plateau points", () => {
+        const candidates = generate([[
+            {aotcQualifiedExpenses: 0, federalCost: 100, stateCost: 0, outOfScopeForVITA: false},
+            {aotcQualifiedExpenses: 1000, federalCost: 110, stateCost: 0, outOfScopeForVITA: false},
+            {aotcQualifiedExpenses: 2000, federalCost: 120, stateCost: 0, outOfScopeForVITA: false},
+            {aotcQualifiedExpenses: 3000, federalCost: 120, stateCost: 0, outOfScopeForVITA: false},
+            {aotcQualifiedExpenses: 4000, federalCost: 140, stateCost: 0, outOfScopeForVITA: false},
+        ]], {
+            rules: {
+                ...rules2026,
+                aotc: {...rules2026.aotc!, secondTierRate: 0},
+            },
+        })[0];
+
+        expect(pruneDominatedEducationCandidates(candidates).map(getQualifiedExpenses))
+            .toEqual([0, 1000, 2000, 3000]);
+    });
+
+    it("only prunes dominated points with the same nonrefundable credit amount", () => {
+        const candidates = generate([[
+            {llcQualifiedExpenses: 0, federalCost: 0, stateCost: 0, outOfScopeForVITA: false},
+            {llcQualifiedExpenses: 8000, federalCost: 0, stateCost: 0, outOfScopeForVITA: false},
+            {llcQualifiedExpenses: 10000, federalCost: 2000, stateCost: 0, outOfScopeForVITA: false},
+            {llcQualifiedExpenses: 11000, federalCost: 2200, stateCost: 0, outOfScopeForVITA: false},
+        ]])[0];
+
+        expect(pruneDominatedEducationCandidates(candidates).map(getQualifiedExpenses))
+            .toEqual([0, 8000, 10000]);
+    });
+
+    it("prunes the lowest LLC point when a later point dominates it", () => {
+        const candidates = generate([[
+            {llcQualifiedExpenses: 10000, federalCost: 1000, stateCost: 0, outOfScopeForVITA: false},
+            {llcQualifiedExpenses: 11000, federalCost: 0, stateCost: 0, outOfScopeForVITA: false},
+        ]])[0];
+
+        expect(pruneDominatedEducationCandidates(candidates).map(getQualifiedExpenses))
+            .toEqual([11000]);
     });
 
     it("treats all AOTC as nonrefundable for refundable-ineligible claimants", () => {
