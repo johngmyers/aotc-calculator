@@ -55,9 +55,13 @@ describe("StudentCostChart", () => {
         expect(screen.getByText("Udentstay'say ualifiedqay expensesyay")).toBeTruthy();
     });
 
-    it("does not clip lower AOTC values when maxNetBenefit exceeds minCredit", async () => {
+    it("does not clip lower AOTC values when axes align at the selected point", async () => {
         const t = makePigLatinTranslator();
-        const {creditDomain, costDomain, creditTicks} = computeAlignedDomains(samplePoints);
+        const selectedPoint = samplePoints[0];
+        const {creditDomain, costDomain, creditTicks} = computeAlignedDomains(
+            samplePoints,
+            selectedPoint.qualifiedExpenses,
+        );
         const minCredit = Math.min(...samplePoints.map((p) => p.credit));
         const maxCredit = Math.max(...samplePoints.map((p) => p.credit));
 
@@ -66,7 +70,14 @@ describe("StudentCostChart", () => {
         expect(creditTicks[0]).toBeLessThanOrEqual(minCredit);
         expect(creditDomain[1] - creditDomain[0]).toBeCloseTo(costDomain[1] - costDomain[0], 6);
 
-        render(<StudentCostChart points={samplePoints} creditLabel={t("chartAotcLabel")} t={t}/>);
+        render(
+            <StudentCostChart
+                points={samplePoints}
+                selectedQualifiedExpenses={selectedPoint.qualifiedExpenses}
+                creditLabel={t("chartAotcLabel")}
+                t={t}
+            />,
+        );
 
         await waitFor(() => {
             expect(screen.getAllByText("$0").length).toBeGreaterThanOrEqual(1);
@@ -267,16 +278,17 @@ describe("StudentCostChart", () => {
 });
 
 describe("computeAlignedDomains", () => {
-    it("aligns left and right domains with identical spans offset by maxNetBenefit", () => {
-        const {costDomain, creditDomain} = computeAlignedDomains(samplePoints);
-        const maxNetBenefit = Math.max(...samplePoints.map((p) => p.credit - p.cost));
+    it("aligns left and right domains with identical spans offset by the selected point's net benefit", () => {
+        const selectedPoint = samplePoints[0];
+        const {costDomain, creditDomain} = computeAlignedDomains(samplePoints, selectedPoint.qualifiedExpenses);
+        const selectedNetBenefit = selectedPoint.credit - selectedPoint.cost;
 
         const costSpan = costDomain[1] - costDomain[0];
         const creditSpan = creditDomain[1] - creditDomain[0];
 
         expect(creditSpan).toBeCloseTo(costSpan, 6);
-        expect(creditDomain[0] - costDomain[0]).toBeCloseTo(maxNetBenefit, 6);
-        expect(creditDomain[1] - costDomain[1]).toBeCloseTo(maxNetBenefit, 6);
+        expect(creditDomain[0] - costDomain[0]).toBeCloseTo(selectedNetBenefit, 6);
+        expect(creditDomain[1] - costDomain[1]).toBeCloseTo(selectedNetBenefit, 6);
     });
 
     it("does not anchor axes to 0 when values sit well above 0", () => {
@@ -318,5 +330,12 @@ describe("computeAlignedDomains", () => {
         for (const tick of ticks) {
             expect(tick % 500 === 0 || tick % 1000 === 0).toBe(true);
         }
+    });
+
+    it("aligns axes at the optimizer-selected point", () => {
+        const selectedPoint = samplePoints[0];
+        const {costDomain, creditDomain} = computeAlignedDomains(samplePoints, selectedPoint.qualifiedExpenses);
+
+        expect(creditDomain[0] - costDomain[0]).toBeCloseTo(selectedPoint.credit - selectedPoint.cost, 6);
     });
 });

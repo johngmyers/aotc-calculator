@@ -27,6 +27,7 @@ export type AotcResultProps = {
 type StudentBreakdownProps = {
     studentName: string;
     costChartPoints: readonly StudentCostChartPoint[];
+    selectedQualifiedExpenses: number;
     creditLabel: string;
     t: Translator;
 };
@@ -38,12 +39,23 @@ function incrementalCostBreakdown(t: Translator, federalCost: number, stateCost:
     })}`;
 }
 
-function StudentBreakdownSection({studentName, costChartPoints, creditLabel, t}: StudentBreakdownProps) {
+function StudentBreakdownSection({
+                                     studentName,
+                                     costChartPoints,
+                                     selectedQualifiedExpenses,
+                                     creditLabel,
+                                     t,
+                                 }: StudentBreakdownProps) {
     const subsectionId = useId();
     return (
         <section aria-labelledby={subsectionId}>
             <h3 id={subsectionId}>{studentName}</h3>
-            <StudentCostChart points={costChartPoints} creditLabel={creditLabel} t={t}/>
+            <StudentCostChart
+                points={costChartPoints}
+                selectedQualifiedExpenses={selectedQualifiedExpenses}
+                creditLabel={creditLabel}
+                t={t}
+            />
         </section>
     );
 }
@@ -307,6 +319,7 @@ export function AotcResult({
                     key={idx}
                     studentName={student.studentName}
                     costChartPoints={student.costChartPoints}
+                    selectedQualifiedExpenses={student.qualifiedExpenses}
                     creditLabel={t(student.isLlc ? "chartLlcLabel" : "chartAotcLabel")}
                     t={t}
                 />

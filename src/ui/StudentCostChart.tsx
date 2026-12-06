@@ -13,6 +13,7 @@ export type StudentCostChartPoint = {
 
 export type StudentCostChartProps = {
     points: readonly StudentCostChartPoint[];
+    selectedQualifiedExpenses?: number;
     creditLabel: string;
     t: Translator;
     height?: number;
@@ -74,7 +75,10 @@ export function buildRoundTicks(min: number, max: number, targetTicks = 5): numb
 }
 
 // exported for testing
-export function computeAlignedDomains(points: readonly StudentCostChartPoint[]): {
+export function computeAlignedDomains(
+    points: readonly StudentCostChartPoint[],
+    selectedQualifiedExpenses?: number,
+): {
     costDomain: [number, number];
     creditDomain: [number, number];
     costTicks: number[];
@@ -104,18 +108,23 @@ export function computeAlignedDomains(points: readonly StudentCostChartPoint[]):
         if (net > maxNetBenefit) maxNetBenefit = net;
     }
 
-    // In the shared vertical coordinate y = cost = credit - maxNetBenefit:
+    const selectedPoint = points.find((point) => point.qualifiedExpenses === selectedQualifiedExpenses);
+    const alignedNetBenefit = selectedPoint
+        ? selectedPoint.credit - selectedPoint.cost
+        : maxNetBenefit;
+
+    // In the shared vertical coordinate y = cost = credit - alignedNetBenefit:
     // - Cost spans [minCost, maxCost]
-    // - Shifted credit spans [minCredit - maxNetBenefit, maxCredit - maxNetBenefit]
-    const sharedMinRaw = Math.min(minCost, minCredit - maxNetBenefit);
-    const sharedMaxRaw = Math.max(maxCost, maxCredit - maxNetBenefit);
+    // - Shifted credit spans [minCredit - alignedNetBenefit, maxCredit - alignedNetBenefit]
+    const sharedMinRaw = Math.min(minCost, minCredit - alignedNetBenefit);
+    const sharedMaxRaw = Math.max(maxCost, maxCredit - alignedNetBenefit);
     const rawSpan = Math.max(10, sharedMaxRaw - sharedMinRaw);
     const pad = 0.06 * rawSpan;
 
     const costMin = sharedMinRaw - pad;
     const costMax = sharedMaxRaw + pad;
-    const creditMin = costMin + maxNetBenefit;
-    const creditMax = costMax + maxNetBenefit;
+    const creditMin = costMin + alignedNetBenefit;
+    const creditMax = costMax + alignedNetBenefit;
 
     return {
         costDomain: [costMin, costMax],
@@ -127,6 +136,7 @@ export function computeAlignedDomains(points: readonly StudentCostChartPoint[]):
 
 export const StudentCostChart = memo(function StudentCostChart({
                                                                    points,
+                                                                   selectedQualifiedExpenses,
                                                                    creditLabel,
                                                                    t,
                                                                    height = 280,
@@ -149,9 +159,9 @@ export const StudentCostChart = memo(function StudentCostChart({
             credit: pt.credit,
             outOfScopeForVITA: pt.outOfScopeForVITA,
         }));
-        const domains = computeAlignedDomains(deferredPoints);
+        const domains = computeAlignedDomains(deferredPoints, selectedQualifiedExpenses);
         return {chartData: mapped, ...domains};
-    }, [deferredPoints]);
+    }, [deferredPoints, selectedQualifiedExpenses]);
 
     return (
         <div

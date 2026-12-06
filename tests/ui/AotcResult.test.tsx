@@ -7,8 +7,15 @@ import type {AotcInput} from "../../src/calc/calculateAotc.js";
 import {makePigLatinTranslator} from "./pigLatin.js";
 
 vi.mock("../../src/ui/StudentCostChart.js", () => ({
-    StudentCostChart: ({points}: { points: readonly unknown[] }) => (
-        <div className="recharts-responsive-container" data-chart-points={JSON.stringify(points)}/>
+    StudentCostChart: ({points, selectedQualifiedExpenses}: {
+        points: readonly unknown[];
+        selectedQualifiedExpenses?: number;
+    }) => (
+        <div
+            className="recharts-responsive-container"
+            data-chart-points={JSON.stringify(points)}
+            data-selected-qualified-expenses={selectedQualifiedExpenses}
+        />
     ),
 }));
 
@@ -60,6 +67,8 @@ describe("AotcResult", () => {
         expect(section.textContent).not.toContain("Unusableyay onrefundablenay editscray");
         expect(section.textContent).toContain("Otaltay incrementalyay ostcay: $200");
         expect(section.textContent).toContain("Etnay enefitbay: $1,800");
+        expect(section.querySelector(".recharts-responsive-container")?.getAttribute("data-selected-qualified-expenses"))
+            .toBe("2000");
     });
 
     it("computes incremental cost relative to baseline expense cost across multiple students", () => {
