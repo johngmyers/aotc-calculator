@@ -1,15 +1,13 @@
 import type {FederalTaxRules, StudentExpense, TaxError} from "./calculateTaxes.js";
 import {AotcInput, calculateAotc} from "./calculateAotc.js";
 import {calculateLlc} from "./calculateLlc.js";
+import type {StudentExpenseCost, StudentExpenseCosts} from "./generateEducationCandidates.js";
 
-export type StudentExpenseCost = StudentExpense & (TaxError | {
-    federalCost: number
-    stateCost: number
-    outOfScopeForVITA: boolean
-});
-
-export type BaseAotcExpenseCost = Extract<StudentExpenseCost, { aotcQualifiedExpenses: number }>;
-export type StudentExpenseCosts = readonly [StudentExpenseCost, ...StudentExpenseCost[]];
+export type {
+    BaseAotcExpenseCost,
+    StudentExpenseCost,
+    StudentExpenseCosts,
+} from "./generateEducationCandidates.js";
 
 function isTaxError(value: StudentExpenseCost): value is StudentExpenseCost & TaxError {
     return "errorCode" in value;
