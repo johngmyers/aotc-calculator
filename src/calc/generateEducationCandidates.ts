@@ -203,6 +203,53 @@ function generateLlcSyntheticCandidates(
     });
 }
 
+function generateNonrefundableCreditSyntheticCandidate(
+    candidate: EducationCreditCandidate,
+    nonrefundableCredit: number,
+): EducationCreditCandidate {
+    return {
+        ...candidate,
+        nonrefundableCredit,
+        adjustedBenefit: nonrefundableCredit + candidate.refundableBenefit,
+    };
+}
+
+// Generate "synthetic" points to deal with the maximum headroom for use of nonrefundable credits.
+// When necessary to model forgoing nonrefundable credits due to insufficient headroom, create
+// additional candidates with fewer nonrefundable credits, the same refundable credits, but the
+// same cost.
+function generateNonrefundableCreditSyntheticPoints(
+    candidatesByStudent: readonly (readonly EducationCreditCandidate[])[],
+    nonrefundableCreditConstraint: number,
+): EducationCreditCandidate[][] {
+    return candidatesByStudent.map((candidates, studentIndex) => {
+        const otherCredits = candidatesByStudent.flatMap((otherCandidates, otherStudentIndex) => {
+            if (otherStudentIndex === studentIndex) {
+                return [];
+            }
+            return (["AOTC", "LLC"] as const).flatMap((regime) => {
+                const regimeCredits = otherCandidates
+                    .filter((candidate) => candidate.regime === regime)
+                    .map(({nonrefundableCredit}) => nonrefundableCredit)
+                    .filter((credit) => credit > 0);
+                return [...new Set(regimeCredits)];
+            });
+        });
+        const otherCreditSums = new Set([0]);
+        otherCredits.forEach((credit) => {
+            [...otherCreditSums].forEach((sum) => {
+                otherCreditSums.add(Math.min(nonrefundableCreditConstraint, sum + credit));
+            });
+        });
+
+        return candidates.flatMap((candidate) => [...otherCreditSums]
+            .map((otherCredit) => Math.max(0, nonrefundableCreditConstraint - otherCredit))
+            .filter((credit) => credit < candidate.nonrefundableCredit)
+            .map((credit) => generateNonrefundableCreditSyntheticCandidate(candidate, credit)),
+        );
+    });
+}
+
 // Generate the candidate points for a regime (either AOTC or LLC).
 function generateRegimeCandidates(
     rules: FederalTaxRules,
@@ -320,15 +367,28 @@ export function generateEducationCandidates({
             input.agi,
         )
         : expenseCosts.map(() => []);
-    const candidates = candidatesWithLlcLimit.map((studentCandidates, studentIndex) => [
+    const candidatesWithoutNonrefundableCreditSyntheticPoints = candidatesWithLlcLimit.map((studentCandidates, studentIndex) => [
         ...studentCandidates,
         ...llcSyntheticCandidates[studentIndex],
     ]);
+    const maxConstraints = calculateMaxConstraints(
+        rules,
+        input,
+        candidatesWithoutNonrefundableCreditSyntheticPoints,
+        maxHeadroom,
+    );
+    const nonrefundableCreditSyntheticPoints = maxConstraints.nonrefundableCredit !== undefined
+        ? generateNonrefundableCreditSyntheticPoints(
+            candidatesWithoutNonrefundableCreditSyntheticPoints,
+            maxConstraints.nonrefundableCredit,
+        )
+        : expenseCosts.map(() => []);
+    const candidates = candidatesWithoutNonrefundableCreditSyntheticPoints.map((studentCandidates, studentIndex) => [
+        ...studentCandidates,
+        ...nonrefundableCreditSyntheticPoints[studentIndex],
+    ]);
 
-    return {
-        candidates,
-        maxConstraints: calculateMaxConstraints(rules, input, candidates, maxHeadroom),
-    };
+    return {candidates, maxConstraints};
 }
 
 function calculateMaxConstraints(

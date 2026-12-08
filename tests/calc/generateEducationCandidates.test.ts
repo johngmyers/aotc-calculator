@@ -249,12 +249,13 @@ describe("generateEducationCandidates", () => {
         expect(result.maxConstraints.llcExpenses).toBe(5000);
         expect(result.candidates[0]
             .filter(({regime}) => regime === "LLC")
+            .slice(0, 4)
             .map(({llcExpenses}) => llcExpenses),
         ).toEqual([5000, 4999, 4998, 4997]);
         expect(result.candidates[0]
             .filter(({regime}) => regime === "LLC")
-            .map(({studentExpense}) => studentExpense),
-        ).toEqual(Array.from({length: 4}, () => ({llcQualifiedExpenses: 5000})));
+            .every(({studentExpense}) => studentExpense.llcQualifiedExpenses === 5000),
+        ).toBe(true);
     });
 
     it("removes LLC points above the statutory expense cap", () => {
@@ -359,5 +360,68 @@ describe("generateEducationCandidates", () => {
         expect(llcCandidates.map(({studentExpense}) => studentExpense)).toEqual([
             {llcQualifiedExpenses: 7000},
         ]);
+    });
+
+    it("generates nonrefundable-cap synthetic points for AOTC and LLC", () => {
+        const result = generateResult([
+            [
+                {aotcQualifiedExpenses: 4000, federalCost: 0, stateCost: 0, outOfScopeForVITA: false},
+                {llcQualifiedExpenses: 10_000, federalCost: 0, stateCost: 0, outOfScopeForVITA: false},
+            ],
+            [
+                {aotcQualifiedExpenses: 4000, federalCost: 0, stateCost: 0, outOfScopeForVITA: false},
+                {llcQualifiedExpenses: 10_000, federalCost: 0, stateCost: 0, outOfScopeForVITA: false},
+            ],
+        ], {maxHeadroom: 2500});
+        const studentAotcCandidates = result.candidates[0].filter(({regime}) => regime === "AOTC");
+        const baseAotcCandidate = studentAotcCandidates.find(({studentExpense}) =>
+            studentExpense.aotcQualifiedExpenses === 4000,
+        )!;
+        const reducedAotcCandidate = studentAotcCandidates.find(({nonrefundableCredit, studentExpense}) =>
+            nonrefundableCredit === 500 && studentExpense.aotcQualifiedExpenses === 4000,
+        );
+        const reducedLlcCandidate = result.candidates[1].find(({nonrefundableCredit, regime}) =>
+            regime === "LLC" && nonrefundableCredit === 1000,
+        );
+
+        expect(result.maxConstraints.nonrefundableCredit).toBe(2500);
+        expect(reducedAotcCandidate).toEqual(expect.objectContaining({
+            nonrefundableCredit: 500,
+            refundableBenefit: baseAotcCandidate.refundableBenefit,
+            cost: baseAotcCandidate.cost,
+            adjustedBenefit: 500 + baseAotcCandidate.refundableBenefit,
+        }));
+        expect(reducedLlcCandidate).toEqual(expect.objectContaining({
+            nonrefundableCredit: 1000,
+            studentExpense: {llcQualifiedExpenses: 10_000},
+            llcExpenses: 10_000,
+            cost: -1,
+            adjustedBenefit: 1001,
+        }));
+    });
+
+    it("uses other candidate credit amounts when generating nonrefundable-cap points", () => {
+        const result = generateResult([
+            [
+                {llcQualifiedExpenses: 3000, federalCost: 0, stateCost: 0, outOfScopeForVITA: false},
+                {llcQualifiedExpenses: 5000, federalCost: 0, stateCost: 0, outOfScopeForVITA: false},
+            ],
+            [
+                {llcQualifiedExpenses: 3000, federalCost: 0, stateCost: 0, outOfScopeForVITA: false},
+                {llcQualifiedExpenses: 5000, federalCost: 0, stateCost: 0, outOfScopeForVITA: false},
+            ],
+        ], {maxHeadroom: 1000});
+        const syntheticCandidate = result.candidates[0].find(({nonrefundableCredit, regime, studentExpense}) =>
+            regime === "LLC" &&
+            nonrefundableCredit === 400 &&
+            studentExpense.llcQualifiedExpenses === 5000,
+        );
+
+        expect(syntheticCandidate).toEqual(expect.objectContaining({
+            nonrefundableCredit: 400,
+            llcExpenses: 5000,
+            cost: -1,
+            adjustedBenefit: 401,
+        }));
     });
 });
