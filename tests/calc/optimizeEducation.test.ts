@@ -316,4 +316,60 @@ describe("optimizeEducation", () => {
         expect(res.students).toEqual([{aotcQualifiedExpenses: 1000}]);
     });
 
+    it("returns the source LLC expenses for points selected under the claimant-level expense cap", () => {
+        const res = optimizeEducation(
+            baseParams({
+                tiMinusNonrefundable: 2000,
+                expenseCosts: [
+                    [{llcQualifiedExpenses: 10_000, federalCost: 0, stateCost: 0, outOfScopeForVITA: false}],
+                    [{llcQualifiedExpenses: 10_000, federalCost: 0, stateCost: 0, outOfScopeForVITA: false}],
+                ],
+            }),
+        );
+
+        expect(res.students).toEqual([
+            {llcQualifiedExpenses: 10_000},
+            {llcQualifiedExpenses: 10_000},
+        ]);
+    });
+
+    it("uses refundable-only AOTC benefit when the claimant is refund-eligible", () => {
+        const expenseCosts: StudentExpenseCosts[] = [[
+            {aotcQualifiedExpenses: 0, federalCost: 0, stateCost: 0, outOfScopeForVITA: false},
+            {aotcQualifiedExpenses: 4000, federalCost: 1002, stateCost: 0, outOfScopeForVITA: false},
+        ]];
+        const refundEligible = optimizeEducation(
+            baseParams({tiMinusNonrefundable: 1000, expenseCosts}),
+        );
+        const refundIneligible = optimizeEducation(
+            baseParams({
+                tiMinusNonrefundable: 1000,
+                input: {
+                    agi: 80_000,
+                    refundableIneligible: true,
+                    students: [],
+                },
+                expenseCosts,
+            }),
+        );
+
+        expect(refundEligible.students).toEqual([{aotcQualifiedExpenses: 4000}]);
+        expect(refundIneligible.students).toEqual([{aotcQualifiedExpenses: 0}]);
+    });
+
+    it("allows refundable-only allocations that exactly fill nonrefundable headroom", () => {
+        const res = optimizeEducation(
+            baseParams({
+                tiMinusNonrefundable: 999,
+                expenseCosts: [[
+                    {aotcQualifiedExpenses: 0, federalCost: 0, stateCost: 0, outOfScopeForVITA: false},
+                    {aotcQualifiedExpenses: 1665, federalCost: 0, stateCost: 0, outOfScopeForVITA: false},
+                    {llcQualifiedExpenses: 10_000, federalCost: 0, stateCost: 0, outOfScopeForVITA: false},
+                ]],
+            }),
+        );
+
+        expect(res.students).toEqual([{aotcQualifiedExpenses: 1665}]);
+    });
+
 });

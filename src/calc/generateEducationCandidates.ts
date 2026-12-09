@@ -259,6 +259,7 @@ function generateRegimeCandidates(
     studentIndex: number,
     regime: EducationCreditCandidate["regime"],
     baseCost: number,
+    llcOpportunityCost = 0,
 ): EducationCreditCandidate[] {
     const selectedPoints = selectRegimePoints(points, regime, stayWithinVitaScope);
     return selectedPoints.map((point): EducationCreditCandidate => {
@@ -275,7 +276,7 @@ function generateRegimeCandidates(
                 studentExpense: {aotcQualifiedExpenses: rawExpenses},
                 llcExpenses: 0,
                 nonrefundableCredit: aotcCredit - refundableCredit,
-                adjustedBenefit: aotcCredit - cost,
+                adjustedBenefit: aotcCredit - cost + llcOpportunityCost,
                 refundableBenefit: refundableCredit - cost,
                 cost,
             };
@@ -319,7 +320,7 @@ export function generateEducationCandidates({
         const baseLlcBenefit = baselineLlc
             ? calculateLlcCredit(baselineLlc.llcQualifiedExpenses!, rules.llc!, input.agi)
             : 0;
-        const aotcBaseCost = llcBaseCost - baseLlcBenefit;
+        const llcOpportunityCost = -baseLlcBenefit;
         const aotcCandidates = rules.aotc
             ? generateRegimeCandidates(
                 rules,
@@ -328,7 +329,8 @@ export function generateEducationCandidates({
                 studentExpenseCosts,
                 studentIndex,
                 "AOTC",
-                aotcBaseCost,
+                llcBaseCost,
+                llcOpportunityCost,
             )
             : [];
         const llcCandidates = rules.llc

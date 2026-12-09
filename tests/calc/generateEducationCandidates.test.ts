@@ -156,7 +156,7 @@ describe("generateEducationCandidates", () => {
         expect(candidate.refundableBenefit).toBeCloseTo(811.09);
     });
 
-    it("keeps fractional post-phaseout benefits across students", () => {
+    it("keeps fractional benefits and excludes LLC opportunity cost from refundable AOTC", () => {
         const students = generate([
             [
                 {aotcQualifiedExpenses: 2004, federalCost: 0, stateCost: 0, outOfScopeForVITA: false},
@@ -173,9 +173,9 @@ describe("generateEducationCandidates", () => {
 
         expect(aotcCandidates.map(({adjustedBenefit}) => adjustedBenefit)).toEqual([376.2, 376.2]);
         expect(aotcCandidates.reduce((total, {adjustedBenefit}) => total + adjustedBenefit, 0)).toBe(752.4);
-        aotcCandidates.forEach(({refundableBenefit}) => expect(refundableBenefit).toBeCloseTo(76.05));
+        aotcCandidates.forEach(({refundableBenefit}) => expect(refundableBenefit).toBeCloseTo(201.1));
         expect(aotcCandidates.reduce((total, {refundableBenefit}) => total + refundableBenefit, 0))
-            .toBeCloseTo(152.1);
+            .toBeCloseTo(402.2);
         llcCandidates.forEach(({adjustedBenefit}) => expect(adjustedBenefit).toBeCloseTo(126.05));
         expect(llcCandidates.reduce((total, {adjustedBenefit}) => total + adjustedBenefit, 0)).toBeCloseTo(252.1);
     });
@@ -191,7 +191,7 @@ describe("generateEducationCandidates", () => {
         expect(candidate.refundableBenefit).toBe(-19);
     });
 
-    it("uses separate AOTC and LLC baselines", () => {
+    it("applies LLC opportunity cost separately from the base cost", () => {
         const candidates = generate([[
             {aotcQualifiedExpenses: 0, federalCost: 100, stateCost: 0, outOfScopeForVITA: false},
             {aotcQualifiedExpenses: 2000, federalCost: 160, stateCost: 0, outOfScopeForVITA: false},
@@ -200,12 +200,18 @@ describe("generateEducationCandidates", () => {
         ]])[0];
 
         expect(candidates.map((candidate) =>
-            [candidate.regime, getQualifiedExpenses(candidate), candidate.cost, candidate.adjustedBenefit],
+            [
+                candidate.regime,
+                getQualifiedExpenses(candidate),
+                candidate.cost,
+                candidate.adjustedBenefit,
+                candidate.refundableBenefit,
+            ],
         )).toEqual([
-            ["AOTC", 0, 174, -174],
-            ["AOTC", 2000, 234, 1766],
-            ["LLC", 1000, -1, 201],
-            ["LLC", 3000, 24, 576],
+            ["AOTC", 0, -26, -174, 26],
+            ["AOTC", 2000, 34, 1766, 766],
+            ["LLC", 1000, -1, 201, 1],
+            ["LLC", 3000, 24, 576, -24],
         ]);
     });
 
