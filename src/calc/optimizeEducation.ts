@@ -1,10 +1,11 @@
 import type {FederalTaxRules, StudentExpense, TaxError} from "./calculateTaxes.js";
-import type {AotcInput} from "./calculateAotc.js";
-import solver from "javascript-lp-solver";
+import {type AotcInput, calculateAotc} from "./calculateAotc.js";
+import {calculateLlc} from "./calculateLlc.js";
 import type {Model, SolveResult} from "javascript-lp-solver";
+import solver from "javascript-lp-solver";
 import {
-    generateEducationCandidates,
     type EducationCreditCandidate,
+    generateEducationCandidates,
     type StudentExpenseCost,
     type StudentExpenseCosts,
 } from "./generateEducationCandidates.js";
@@ -76,12 +77,12 @@ function toStudentExpense(expenseCost: StudentExpenseCost): StudentExpense {
 
 type EducationSolution = {
     candidates: EducationCreditCandidate[]
-    objective: number
 };
 
 function solveEducationCandidates(
     candidatesByStudent: readonly (readonly EducationCreditCandidate[])[],
     maxLlcExpenses: number | undefined,
+    maxLlcStudents: number,
     nonrefundableCreditConstraint: { max?: number; min?: number },
     objective: "adjustedBenefit" | "refundableBenefit",
 ): EducationSolution | undefined {
@@ -98,6 +99,7 @@ function solveEducationCandidates(
                 [objective]: candidate[objective],
                 [studentConstraint]: 1,
                 llcExpenses: candidate.llcExpenses,
+                llcStudents: candidate.regime === "LLC" ? 1 : 0,
                 nonrefundableCredit: candidate.nonrefundableCredit,
             };
             binaries[variable] = 1;
@@ -107,6 +109,7 @@ function solveEducationCandidates(
     if (maxLlcExpenses !== undefined) {
         constraints.llcExpenses = {max: maxLlcExpenses};
     }
+    constraints.llcStudents = {max: maxLlcStudents};
     if (nonrefundableCreditConstraint.max !== undefined || nonrefundableCreditConstraint.min !== undefined) {
         constraints.nonrefundableCredit = nonrefundableCreditConstraint;
     }
@@ -131,7 +134,45 @@ function solveEducationCandidates(
         return candidates[selectedIndex];
     });
 
-    return {candidates: selectedCandidates, objective: result.result};
+    return {candidates: selectedCandidates};
+}
+
+function calculateExactNetBenefit(
+    solution: EducationSolution,
+    rules: FederalTaxRules,
+    input: AotcInput,
+    expenseCosts: readonly StudentExpenseCosts[],
+    maxHeadroom: number,
+): number {
+    const optimizedInput: AotcInput = {
+        ...input,
+        students: solution.candidates.map(({studentExpense}) => studentExpense),
+    };
+    const aotcResult = calculateAotc(rules, optimizedInput);
+    const llcResult = calculateLlc(rules, optimizedInput);
+    const usableCredits = aotcResult.refundableCredit + Math.min(
+        maxHeadroom,
+        aotcResult.nonrefundableCredit + llcResult.nonrefundableCredit,
+    );
+    const incrementalTaxCost = solution.candidates.reduce((total, candidate, studentIndex) => {
+        const studentCosts = expenseCosts[studentIndex];
+        const [base] = studentCosts;
+        const baseCost = isTaxError(base) ? 0 : base.federalCost + base.stateCost;
+        const selected = studentCosts.find((expenseCost) => {
+            if (isTaxError(expenseCost)) {
+                return false;
+            }
+            return candidate.studentExpense.aotcQualifiedExpenses !== undefined
+                ? expenseCost.aotcQualifiedExpenses === candidate.studentExpense.aotcQualifiedExpenses
+                : expenseCost.llcQualifiedExpenses === candidate.studentExpense.llcQualifiedExpenses;
+        });
+        const selectedCost = selected && !isTaxError(selected)
+            ? selected.federalCost + selected.stateCost
+            : 0;
+        return total + selectedCost - baseCost;
+    }, 0);
+
+    return usableCredits - incrementalTaxCost;
 }
 
 export function optimizeEducation({
@@ -171,32 +212,68 @@ export function optimizeEducation({
         } satisfies EducationCreditCandidate];
     });
 
-    // First, generate a solution with nonrefundable credits capped to the available headroom.
-    const cappedSolution = solveEducationCandidates(
-        candidatesWithFallbacks,
-        maxConstraints.llcExpenses,
-        {max: maxConstraints.nonrefundableCredit},
-        "adjustedBenefit",
-    );
-    // Next, unless refund-ineligible, generate a solution requiring enough nonrefundable
+    const minLlcStudents = candidatesWithFallbacks.filter((studentCandidates) =>
+        studentCandidates.every(({regime}) => regime === "LLC"),
+    ).length;
+    const maxLlcStudents = candidatesWithFallbacks.filter((studentCandidates) =>
+        studentCandidates.some(({regime}) => regime === "LLC"),
+    ).length;
+    let selectedSolution: EducationSolution | undefined;
+    let selectedBenefit = Number.NEGATIVE_INFINITY;
+
+    const considerSolution = (solution: EducationSolution | undefined) => {
+        if (!solution) {
+            return;
+        }
+        const exactBenefit = calculateExactNetBenefit(
+            solution,
+            rules,
+            input,
+            expenseCosts,
+            maxHeadroom,
+        );
+        if (exactBenefit > selectedBenefit) {
+            selectedBenefit = exactBenefit;
+            selectedSolution = solution;
+        }
+    };
+
+    // Unless refund-ineligible, generate a solution requiring enough nonrefundable
     // credits to fill all available headroom, but considering only the benefit of refundable credits.
-    const refundableSolution = input.refundableIneligible
-        ? undefined
-        : solveEducationCandidates(
+    if (!input.refundableIneligible) {
+        considerSolution(solveEducationCandidates(
             candidatesWithFallbacks,
             maxConstraints.llcExpenses,
+            maxLlcStudents,
             {min: maxHeadroom},
             "refundableBenefit",
-        );
+        ));
+    }
 
-    const cappedBenefit = cappedSolution?.objective ?? Number.NEGATIVE_INFINITY;
-    const refundableBenefit = refundableSolution
-        ? maxHeadroom + refundableSolution.objective
-        : Number.NEGATIVE_INFINITY;
-    // Choose whichever solution gives the better benefit.
-    const selectedSolution = refundableBenefit > cappedBenefit
-        ? refundableSolution!
-        : cappedSolution;
+    let llcStudentLimit = maxLlcStudents;
+    while (llcStudentLimit >= minLlcStudents) {
+        // Consider a solution with nonrefundable credits capped to the available headroom.
+        // Then to account for the cap reducing the opportunity cost of giving up LLC for
+        // an additional student, keep considering solutions with successively lower caps
+        // on the number of LLC students.
+        const cappedSolution = solveEducationCandidates(
+            candidatesWithFallbacks,
+            maxConstraints.llcExpenses,
+            llcStudentLimit,
+            {max: maxConstraints.nonrefundableCredit},
+            "adjustedBenefit",
+        );
+        considerSolution(cappedSolution);
+
+        if (!cappedSolution) {
+            break;
+        }
+        const selectedLlcStudents = cappedSolution.candidates.filter(({regime}) => regime === "LLC").length;
+        if (selectedLlcStudents <= minLlcStudents) {
+            break;
+        }
+        llcStudentLimit = selectedLlcStudents - 1;
+    }
 
     return {
         ...input,

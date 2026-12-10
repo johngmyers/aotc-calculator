@@ -1,4 +1,6 @@
-import {describe, expect, it} from "vitest";
+import {describe, expect, it, vi} from "vitest";
+import solver from "javascript-lp-solver";
+import type {Model, SolveResult} from "javascript-lp-solver";
 import {FederalRules} from "../../src/rules/federal.js";
 import {
     areStudentExpenseCostsEqual,
@@ -370,6 +372,59 @@ describe("optimizeEducation", () => {
         );
 
         expect(res.students).toEqual([{aotcQualifiedExpenses: 1665}]);
+    });
+
+    it("considers AOTC when another LLC student's expenses already fill the cap", () => {
+        const expenseCosts: StudentExpenseCosts[] = Array.from({length: 3}, () => [
+            {aotcQualifiedExpenses: 500, federalCost: 0, stateCost: 0, outOfScopeForVITA: false},
+            {llcQualifiedExpenses: 10_000, federalCost: 0, stateCost: 0, outOfScopeForVITA: false},
+        ]);
+        const res = optimizeEducation(baseParams({tiMinusNonrefundable: 5000, expenseCosts}));
+
+        expect(res.students.filter(({aotcQualifiedExpenses}) => aotcQualifiedExpenses === 500)).toHaveLength(2);
+        expect(res.students.filter(({llcQualifiedExpenses}) => llcQualifiedExpenses === 10_000)).toHaveLength(1);
+    });
+
+    it("skips LLC limits above the selected count and runs the refundable pass once", () => {
+        const expenseCosts: StudentExpenseCosts[] = [
+            [
+                {aotcQualifiedExpenses: 0, federalCost: 0, stateCost: 0, outOfScopeForVITA: false},
+                {aotcQualifiedExpenses: 4000, federalCost: 0, stateCost: 0, outOfScopeForVITA: false},
+                {llcQualifiedExpenses: 10_000, federalCost: 0, stateCost: 0, outOfScopeForVITA: false},
+            ],
+            [
+                {aotcQualifiedExpenses: 0, federalCost: 0, stateCost: 0, outOfScopeForVITA: false},
+                {aotcQualifiedExpenses: 4000, federalCost: 0, stateCost: 0, outOfScopeForVITA: false},
+                {llcQualifiedExpenses: 10_000, federalCost: 0, stateCost: 0, outOfScopeForVITA: false},
+            ],
+            [
+                {aotcQualifiedExpenses: 0, federalCost: 0, stateCost: 0, outOfScopeForVITA: false},
+                {aotcQualifiedExpenses: 500, federalCost: 0, stateCost: 0, outOfScopeForVITA: false},
+                {llcQualifiedExpenses: 10_000, federalCost: 0, stateCost: 0, outOfScopeForVITA: false},
+            ],
+        ];
+        const solverWithSolve = solver as unknown as { Solve: (model: Model) => SolveResult };
+        const solveSpy = vi.spyOn(solverWithSolve, "Solve");
+
+        try {
+            const result = optimizeEducation(baseParams({tiMinusNonrefundable: 5000, expenseCosts}));
+
+            expect(result.students).toEqual([
+                {aotcQualifiedExpenses: 4000},
+                {aotcQualifiedExpenses: 4000},
+                {llcQualifiedExpenses: 10_000},
+            ]);
+            expect(solveSpy.mock.calls.map(([model]) => [
+                model.optimize,
+                (model.constraints.llcStudents as { max?: number } | undefined)?.max,
+            ])).toEqual([
+                ["refundableBenefit", 3],
+                ["adjustedBenefit", 3],
+                ["adjustedBenefit", 0],
+            ]);
+        } finally {
+            solveSpy.mockRestore();
+        }
     });
 
 });
