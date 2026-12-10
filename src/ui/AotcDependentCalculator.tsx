@@ -1,4 +1,4 @@
-import {ReactNode, useCallback, useId, useMemo, useRef, useState} from "react";
+import {lazy, ReactNode, Suspense, useCallback, useId, useMemo, useRef, useState} from "react";
 import {getTranslator, Translator} from "./i18n.js";
 import {HelpTooltip} from "./HelpTooltip.js";
 import {FederalRules, FederalTaxYear, FilingStatus} from "../rules/federal.js";
@@ -13,9 +13,12 @@ import type {
     StudentExpenseCost,
     StudentExpenseCosts,
 } from "../calc/optimizeEducation.js";
-import {AotcResult} from "./AotcResult.js";
 import {ErrorResult} from "./ErrorResult.js";
 import {FilingStatusControl} from "./FilingStatusControl.js";
+
+const AotcResult = lazy(() =>
+    import("./AotcResult.js").then(({AotcResult}) => ({default: AotcResult})),
+);
 
 const MAX_STUDENTS = 1;
 
@@ -350,18 +353,20 @@ export function AotcDependentCalculator({
         if (!ignoreRest && !suppressResults) {
             sections.push(
                 <hr key={"results"}/>,
-                <AotcResult
-                    stayWithinVitaScope={stayWithinVitaScope}
-                    claimantTaxRules={claimantTaxRules}
-                    claimantRefundableIneligible={claimantRefundableIneligible}
-                    claimantAgi={claimantAgi!}
-                    claimantTaxBeforeNonrefundableCredits={claimantTaxBeforeNonrefundableCredits!}
-                    claimantNonrefundableCredits={claimantNonrefundableCredits ?? 0}
-                    studentNames={studentNames}
-                    studentExpenseCosts={nonEmptyStudentExpenseCosts!}
-                    setOptimalEducationInput={setOptimalEducationInput}
-                    t={t}
-                />,
+                <Suspense fallback={null}>
+                    <AotcResult
+                        stayWithinVitaScope={stayWithinVitaScope}
+                        claimantTaxRules={claimantTaxRules}
+                        claimantRefundableIneligible={claimantRefundableIneligible}
+                        claimantAgi={claimantAgi!}
+                        claimantTaxBeforeNonrefundableCredits={claimantTaxBeforeNonrefundableCredits!}
+                        claimantNonrefundableCredits={claimantNonrefundableCredits ?? 0}
+                        studentNames={studentNames}
+                        studentExpenseCosts={nonEmptyStudentExpenseCosts!}
+                        setOptimalEducationInput={setOptimalEducationInput}
+                        t={t}
+                    />
+                </Suspense>,
             )
         }
 
