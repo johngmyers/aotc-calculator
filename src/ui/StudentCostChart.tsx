@@ -148,6 +148,7 @@ export const StudentCostChart = memo(function StudentCostChart({
     const federalCostLabel = t("chartFederalCostLabel");
     const stateCostLabel = t("chartStateCostLabel");
     const xAxisLabel = t("chartXAxisLabel");
+    const legendOrder = [costLabel, federalCostLabel, creditLabel];
     const hasStateCosts = deferredPoints.some((point) => point.stateCost !== 0);
 
     const {chartData, costDomain, creditDomain, costTicks, creditTicks} = useMemo(() => {
@@ -256,7 +257,11 @@ export const StudentCostChart = memo(function StudentCostChart({
                             );
                         }}
                     />
-                    <Legend position="top" height={28} itemSorter={null}/>
+                    <Legend
+                        position="top"
+                        height={28}
+                        itemSorter={(item) => legendOrder.indexOf(String(item.value))}
+                    />
                     <Line
                         yAxisId="cost"
                         type="monotone"

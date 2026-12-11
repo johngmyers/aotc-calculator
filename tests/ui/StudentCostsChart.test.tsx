@@ -275,6 +275,37 @@ describe("StudentCostChart", () => {
             ]);
         });
     });
+
+    it("keeps cost legend labels in a consistent order", async () => {
+        const pointsWithStateCost: StudentCostChartPoint[] = [
+            {qualifiedExpenses: 100, cost: 100, federalCost: 80, stateCost: 20, credit: 100, outOfScopeForVITA: false},
+            {
+                qualifiedExpenses: 2000,
+                cost: 300,
+                federalCost: 220,
+                stateCost: 80,
+                credit: 2000,
+                outOfScopeForVITA: false
+            },
+        ];
+        const {container, rerender} = render(
+            <StudentCostChart points={pointsWithStateCost} creditLabel={t("chartAotcLabel")} t={t}/>,
+        );
+
+        await waitFor(() => {
+            expect(container.querySelectorAll(".recharts-line-curve")).toHaveLength(3);
+        });
+
+        expect(Array.from(container.querySelectorAll(".recharts-legend-item-text"), (item) => item.textContent))
+            .toEqual(["Otaltay ostcay", "Ederalfay-onlyyay ostcay", "AOTC-ay"]);
+
+        rerender(
+            <StudentCostChart points={pointsWithStateCost} creditLabel={t("chartLlcLabel")} t={t}/>,
+        );
+
+        expect(Array.from(container.querySelectorAll(".recharts-legend-item-text"), (item) => item.textContent))
+            .toEqual(["Otaltay ostcay", "Ederalfay-onlyyay ostcay", "LLC-ay"]);
+    });
 });
 
 describe("computeAlignedDomains", () => {
