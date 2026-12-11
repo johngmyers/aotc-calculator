@@ -1,10 +1,11 @@
 helpTooltipDefaultTriggerLabel: More information
-title: American Opportunity Tax Credit (AOTC) Optimizing Calculator
+title: Education-credit Optimizing Calculator
 subtitle: For claimants with dependent students
 calculatorSettingsSectionLabel: Calculator settings
 scopeExclusionsBlurb: |-
   <p>The following are out of scope for the calculator, if on a <b>student</b> return:</p>
   <ul>
+    <li>Claimant or their spouse</li>
     <li>Part-year resident of state (unless all states have no income tax)</li>
     <li>Owes (or would owe under any tested scholarship allocation) income tax to a nonresident state</li>
     <li>65 or older at end of tax year</li>
