@@ -76,6 +76,8 @@ resultsIncrementalCostBreakdown: "({federalCost} federal, {stateCost} state)"
 resultsNetBenefit: Net benefit
 noAotcBenefitSummary: Claimant gets no benefit from AOTC, regardless of qualified education expenses.
 studentSectionTitle: "Student {number}"
+addStudentLabel: Add student
+removeStudentLabel: Remove student
 studentTaxRulesUnavailable: Tax rules are unavailable for the student's state and tax year.
 studentNameLabel: Name
 studentParentFilingStatusLabel: Filing status of Form 8615 (Kiddie Tax) applicable parent

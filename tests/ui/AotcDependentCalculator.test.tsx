@@ -1,4 +1,4 @@
-import {cleanup, fireEvent, render, screen, within} from "@testing-library/react";
+import {cleanup, fireEvent, render, screen, waitFor, within} from "@testing-library/react";
 import {afterEach, describe, expect, it, vi} from "vitest";
 import {createTranslator, EN_US_BUNDLE, type MessageBundle,} from "../../src/ui/i18n.js";
 import {AotcDependentCalculator} from "../../src/ui/AotcDependentCalculator.js";
@@ -819,9 +819,10 @@ describe("Student section", () => {
         const expectedTitle = pig("studentSectionTitle", {number: 1});
         const headings = screen.getAllByRole("heading", {name: expectedTitle});
         expect(headings).toHaveLength(1);
-        expect(headings[0].closest("section")).not.toHaveAttribute("hidden");
+        const firstStudent = headings[0].closest("section")!;
+        expect(firstStudent).not.toHaveAttribute("hidden");
         expect(
-            screen.getByLabelText(pig("studentNameLabel")),
+            within(firstStudent).getByLabelText(pig("studentNameLabel")),
         ).not.toHaveAttribute("hidden");
     });
 
@@ -892,7 +893,13 @@ describe("Student section", () => {
             "Axtay ulesray areyay unavailableyay orfay ethay udentstay'say atestay andyay axtay yearyay.",
         );
 
-        fireEvent.change(screen.getByLabelText("Atestay ofyay esidenceray"), {target: {value: "FL"}});
+        const firstStudent = screen
+            .getByRole("heading", {name: "Udentstay 1"})
+            .closest("section")!;
+        fireEvent.change(
+            within(firstStudent).getByLabelText("Atestay ofyay esidenceray"),
+            {target: {value: "FL"}},
+        );
 
         expect(
             screen.queryByText(
@@ -912,7 +919,10 @@ describe("Student section", () => {
         fireEvent.change(screen.getAllByRole("textbox", {name: "AGI-ay"})[1], {
             target: {value: "50000"},
         });
-        fireEvent.change(screen.getByRole("textbox", {
+        const firstStudent = screen
+            .getByRole("heading", {name: "Udentstay 1"})
+            .closest("section")!;
+        fireEvent.change(within(firstStudent).getByRole("textbox", {
             name: "LLC-ay-ualifiedqay educationyay expensesyay",
         }), {target: {value: "1000"}});
 
@@ -920,5 +930,126 @@ describe("Student section", () => {
         expect(results.textContent).toContain("Ualifiedqay LLC-ay expensesyay $1,000");
         expect(results.textContent).not.toContain("Usableyay AOTC-ay");
         expect(results.textContent).toContain("Usableyay LLC-ay: $200");
+    }, 15000);
+
+    it("adds students up to the limit and removes only the last student", () => {
+        render(<AotcDependentCalculator t={pig} now={new Date(2026, 11, 1)}/>);
+
+        for (let studentNumber = 2; studentNumber <= 5; studentNumber++) {
+            fireEvent.click(screen.getByRole("button", {name: "Addyay udentstay"}));
+            expect(
+                screen.getByRole("heading", {name: `Udentstay ${studentNumber}`}),
+            ).toBeInTheDocument();
+        }
+
+        expect(screen.queryByRole("button", {name: "Addyay udentstay"})).toBeNull();
+
+        const fifthStudent = screen
+            .getByRole("heading", {name: "Udentstay 5"})
+            .closest("section")!;
+        const removeButton = within(fifthStudent).getByRole("button", {
+            name: "Emoveray udentstay",
+        });
+        const firstField = fifthStudent.querySelector('input[type="text"]')!;
+        expect(
+            removeButton.compareDocumentPosition(firstField) & Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy();
+
+        fireEvent.click(removeButton);
+
+        expect(screen.queryByRole("heading", {name: "Udentstay 5"})).toBeNull();
+        expect(screen.getByRole("heading", {name: "Udentstay 4"})).toBeInTheDocument();
+        expect(screen.getByRole("button", {name: "Addyay udentstay"})).toBeInTheDocument();
+
+        const firstStudent = screen
+            .getByRole("heading", {name: "Udentstay 1"})
+            .closest("section")!;
+        expect(
+            within(firstStudent).queryByRole("button", {name: "Emoveray udentstay"}),
+        ).toBeNull();
     });
+
+    it("restores a removed student's data when the student is added again", () => {
+        render(<AotcDependentCalculator t={pig} now={new Date(2026, 11, 1)}/>);
+
+        fireEvent.click(screen.getByRole("button", {name: "Addyay udentstay"}));
+
+        const secondStudent = screen
+            .getByRole("heading", {name: "Udentstay 2"})
+            .closest("section")!;
+        const studentName = within(secondStudent).getByLabelText("Amenay");
+        const studentAgi = within(secondStudent).getByRole("textbox", {name: "AGI-ay"});
+        fireEvent.change(studentName, {target: {value: "Second student"}});
+        fireEvent.change(studentAgi, {target: {value: "4321"}});
+
+        fireEvent.click(
+            within(secondStudent).getByRole("button", {name: "Emoveray udentstay"}),
+        );
+
+        const hiddenSecondStudent = screen
+            .getByRole("heading", {name: "Udentstay 2", hidden: true})
+            .closest("section")!;
+        expect(hiddenSecondStudent).toHaveAttribute("hidden");
+        expect(within(hiddenSecondStudent).getByLabelText("Amenay")).toHaveValue("Second student");
+        expect(
+            within(hiddenSecondStudent).getByRole("textbox", {name: "AGI-ay", hidden: true}),
+        ).toHaveValue("4,321");
+
+        fireEvent.click(screen.getByRole("button", {name: "Addyay udentstay"}));
+
+        const restoredSecondStudent = screen
+            .getByRole("heading", {name: "Udentstay 2"})
+            .closest("section")!;
+        expect(within(restoredSecondStudent).getByLabelText("Amenay")).toHaveValue("Second student");
+        expect(
+            within(restoredSecondStudent).getByRole("textbox", {name: "AGI-ay"}),
+        ).toHaveValue("4,321");
+    });
+
+    it("excludes a removed student's data from calculation results", async () => {
+        render(<AotcDependentCalculator t={pig} now={new Date(2026, 11, 1)}/>);
+
+        fireEvent.change(screen.getAllByRole("textbox", {name: "AGI-ay"})[0], {
+            target: {value: "50000"},
+        });
+        fireEvent.change(screen.getAllByRole("textbox")[1], {target: {value: "10000"}});
+        fireEvent.click(screen.getByRole("checkbox", {name: "Eligibleyay orfay AOTC-ay"}));
+        fireEvent.change(screen.getAllByRole("textbox", {name: "AGI-ay"})[1], {
+            target: {value: "50000"},
+        });
+        fireEvent.change(
+            screen.getByRole("textbox", {name: /LLC-ay-ualifiedqay educationyay expenses/}),
+            {target: {value: "1000"}},
+        );
+        await screen.findByRole("region", {name: "Esultsray"});
+        fireEvent.click(screen.getByRole("button", {name: "Addyay udentstay"}));
+        const secondStudent = screen
+            .getByRole("heading", {name: "Udentstay 2"})
+            .closest("section")!;
+        fireEvent.change(within(secondStudent).getByLabelText("Amenay"), {
+            target: {value: "Second student"},
+        });
+        fireEvent.change(within(secondStudent).getByRole("textbox", {name: "AGI-ay"}), {
+            target: {value: "50000"},
+        });
+        fireEvent.click(
+            within(secondStudent).getByRole("checkbox", {name: "Eligibleyay orfay AOTC-ay"}),
+        );
+        fireEvent.change(
+            within(secondStudent).getByRole("textbox", {name: /LLC-ay-ualifiedqay educationyay expenses/}),
+            {target: {value: "1000"}},
+        );
+
+        await waitFor(() =>
+            expect(screen.getByRole("region", {name: "Esultsray"})).toHaveTextContent("Second student"),
+        );
+
+        fireEvent.click(
+            within(secondStudent).getByRole("button", {name: "Emoveray udentstay"}),
+        );
+
+        await waitFor(() =>
+            expect(screen.getByRole("region", {name: "Esultsray"})).not.toHaveTextContent("Second student"),
+        );
+    }, 15000);
 });

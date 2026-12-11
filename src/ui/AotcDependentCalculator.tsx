@@ -20,7 +20,7 @@ const AotcResult = lazy(() =>
     import("./AotcResult.js").then(({AotcResult}) => ({default: AotcResult})),
 );
 
-const MAX_STUDENTS = 1;
+const MAX_STUDENTS = 5;
 
 function haveStudentExpenseCosts(
     expenseCosts: readonly (readonly StudentExpenseCost[])[],
@@ -75,6 +75,7 @@ export function AotcDependentCalculator({
         students: [],
     })
 
+    const [visibleStudentCount, setVisibleStudentCount] = useState(1);
     const [studentNames, setStudentNames] = useState<string[]>(() =>
         Array.from({length: MAX_STUDENTS}, () => ""),
     );
@@ -129,6 +130,12 @@ export function AotcDependentCalculator({
         },
         [],
     );
+    const addStudent = useCallback(() => {
+        setVisibleStudentCount((previous) => Math.min(previous + 1, MAX_STUDENTS));
+    }, []);
+    const removeLastStudent = useCallback(() => {
+        setVisibleStudentCount((previous) => Math.max(previous - 1, 1));
+    }, []);
 
     return wrapNodes("main", {className: "aotc-dependent-calculator"}, () => {
         let ignoreRest = false;
@@ -308,16 +315,20 @@ export function AotcDependentCalculator({
             suppressResults = true
         }
 
+        const activeStudentNames = studentNames.slice(0, visibleStudentCount);
+        const activeStudentExpenseCosts = studentExpenseCosts.slice(0, visibleStudentCount);
+
         studentNames.forEach((student, index) => {
             const studentNumber = index + 1;
+            const studentIsActive = index < visibleStudentCount;
 
             sections.push(
                 <hr key={`hr-student-${studentNumber}`}
-                    hidden={ignoreRest}/>,
+                    hidden={ignoreRest || !studentIsActive}/>,
                 <StudentSection
                     key={`student-${studentNumber}`}
                     studentNumber={studentNumber}
-                    hidden={ignoreRest}
+                    hidden={ignoreRest || !studentIsActive}
                     stayWithinVitaScope={stayWithinVitaScope}
                     taxYear={taxYear as FederalTaxYear}
                     llcRules={claimantTaxRules.llc}
@@ -325,12 +336,13 @@ export function AotcDependentCalculator({
                     onNameChange={getStudentNameChangeHandler(index)}
                     onExpenseCostsChange={setStudentExpenseCostsAt(index)}
                     onErrorResultChange={getStudentErrorResultChangeHandler(index)}
+                    onRemove={index === visibleStudentCount - 1 && index > 0 ? removeLastStudent : undefined}
                     t={t}
                 />,
             );
 
             const studentErrorResult = studentErrorResults[index];
-            if (!ignoreRest && studentErrorResult) {
+            if (!ignoreRest && studentIsActive && studentErrorResult) {
                 sections.push(
                     <ErrorResult
                         key="results-student-error"
@@ -343,8 +355,16 @@ export function AotcDependentCalculator({
             }
         });
 
-        const nonEmptyStudentExpenseCosts = haveStudentExpenseCosts(studentExpenseCosts)
-            ? studentExpenseCosts
+        if (!ignoreRest && visibleStudentCount < MAX_STUDENTS) {
+            sections.push(
+                <button key="add-student" type="button" onClick={addStudent}>
+                    {t("addStudentLabel")}
+                </button>,
+            );
+        }
+
+        const nonEmptyStudentExpenseCosts = haveStudentExpenseCosts(activeStudentExpenseCosts)
+            ? activeStudentExpenseCosts
             : undefined;
         if (!nonEmptyStudentExpenseCosts) {
             suppressResults = true;
@@ -361,7 +381,7 @@ export function AotcDependentCalculator({
                         claimantAgi={claimantAgi!}
                         claimantTaxBeforeNonrefundableCredits={claimantTaxBeforeNonrefundableCredits!}
                         claimantNonrefundableCredits={claimantNonrefundableCredits ?? 0}
-                        studentNames={studentNames}
+                        studentNames={activeStudentNames}
                         studentExpenseCosts={nonEmptyStudentExpenseCosts!}
                         setOptimalEducationInput={setOptimalEducationInput}
                         t={t}

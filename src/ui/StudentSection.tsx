@@ -24,6 +24,7 @@ export interface StudentSectionProps {
     onNameChange: (name: string) => void
     onExpenseCostsChange: (expenseCosts: StudentExpenseCost[]) => void
     onErrorResultChange: (errorResult: StudentSectionErrorResult | undefined) => void
+    onRemove?: () => void
     t: Translator
 }
 
@@ -181,6 +182,7 @@ export function StudentSection({
                                    onNameChange,
                                    onExpenseCostsChange,
                                    onErrorResultChange,
+                                   onRemove,
                                    t,
                                }: StudentSectionProps) {
     const federalLineRevision = getFederalLineRevision(taxYear)
@@ -271,6 +273,10 @@ export function StudentSection({
     const lastEmittedCostsRef = useRef<StudentExpenseCost[]>([]);
 
     useEffect(() => {
+        if (hidden) {
+            return;
+        }
+
         const nextPoints = (() => {
             if (agi === undefined) {
                 return [];
@@ -347,6 +353,7 @@ export function StudentSection({
             onExpenseCostsChange(nextPoints);
         }
     }, [
+        hidden,
         stayWithinVitaScope,
         taxYear,
         llcRules,
@@ -398,6 +405,11 @@ export function StudentSection({
             <h2 key="heading" id={headingId}>
                 <center>{t("studentSectionTitle", {number: studentNumber})}</center>
             </h2>,
+            onRemove && (
+                <button key="remove-student" type="button" onClick={onRemove}>
+                    {t("removeStudentLabel")}
+                </button>
+            ),
             <div key="name-field">
                 <label htmlFor={nameInputId}>{t("studentNameLabel")}</label>{" "}
                 <input
