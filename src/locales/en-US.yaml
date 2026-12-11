@@ -39,7 +39,7 @@ filingStatusHoh: Head of Household
 filingStatusMfj: Married Filing Jointly
 filingStatusMfs: Married Filing Separately
 filingStatusQss: Qualifying Surviving Spouse
-aotcDisallowedByFilingStatus: AOTC is disallowed by filing status.
+aotcDisallowedByFilingStatus: AOTC and LLC are disallowed by filing status.
 spouseItemizesDeductionsLabel: Spouse itemizes deductions
 blindLabel: Blind
 ageLabel: "Age at end of tax year"
@@ -64,7 +64,7 @@ earnedIncomeTooltip: "As defined by the Standard Deduction Worksheet for Depende
 ltcgLabel: Long-term capital gains
 valueIsRequired: Value is required
 taxBeforeNonrefundableCreditsLabel: Tax before nonrefundable credits
-nonrefundableCreditsLabel: Nonrefundable credits (other than AOTC)
+nonrefundableCreditsLabel: Nonrefundable credits (other than AOTC and LLC)
 resultsSectionTitle: Results
 resultsAotcQualifiedExpenses: Qualified AOTC expenses
 resultsLlcQualifiedExpenses: Qualified LLC expenses
@@ -75,7 +75,7 @@ resultsUnusableCredits: Unusable nonrefundable credits
 resultsTotalIncrementalCost: Total incremental cost
 resultsIncrementalCostBreakdown: "({federalCost} federal, {stateCost} state)"
 resultsNetBenefit: Net benefit
-noAotcBenefitSummary: Claimant gets no benefit from AOTC, regardless of qualified education expenses.
+noAotcBenefitSummary: Claimant gets no benefit from AOTC or LLC, regardless of qualified education expenses.
 studentSectionTitle: "Student {number}"
 addStudentLabel: Add student
 removeStudentLabel: Remove student

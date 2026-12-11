@@ -235,9 +235,11 @@ export function AotcDependentCalculator({
 
             if (!claimantTaxRules?.aotc) {
                 claimantSectionItems.push(
-                    <div key="aotc-disallowed" role="status" className="aotc-disallowed-notice">
-                        <span aria-hidden="true">⚠</span> {t("aotcDisallowedByFilingStatus")}
-                    </div>,
+                    <ErrorResult
+                        key="aotc-disallowed"
+                        messageKey="aotcDisallowedByFilingStatus"
+                        t={t}
+                    />,
                 );
                 ignoreRest = true;
             }

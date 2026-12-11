@@ -31,7 +31,7 @@ export function ErrorResult({
                     <center>{t("resultsSectionTitle")}</center>
                 </h2>
                 <div role="status" className="error-result__message">
-                    {t(messageKey, vars)}
+                    <span aria-hidden="true">⚠</span> {t(messageKey, vars)}
                 </div>
             </section>
         </>

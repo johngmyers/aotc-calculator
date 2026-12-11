@@ -213,6 +213,9 @@ describe("Claimant section", () => {
 
         fireEvent.change(select, {target: {value: "mfs"}});
 
+        expect(
+            within(claimantRegion).getByRole("heading", {level: 2, name: "Results"}),
+        ).toBeInTheDocument();
         const statusNotice = within(claimantRegion).getByRole("status");
         expect(statusNotice).toHaveTextContent(/⚠/);
         expect(statusNotice).toHaveTextContent(EN_US_BUNDLE.aotcDisallowedByFilingStatus);
@@ -248,8 +251,9 @@ describe("Claimant section", () => {
 
         fireEvent.change(select, {target: {value: "mfs"}});
         const statusNotice = within(claimantRegion).getByRole("status");
-        expect(statusNotice).toHaveTextContent(/⚠/);
-        expect(statusNotice).toHaveTextContent(pig("aotcDisallowedByFilingStatus"));
+        expect(statusNotice).toHaveTextContent(
+            "⚠ AOTC-ay andyay LLC-ay areyay isallowedday ybay ilingfay atusstay.",
+        );
     });
 
     it("renders AGI input, label, and line tooltip inside Claimant section", () => {
@@ -640,6 +644,7 @@ describe("Early results when AOTC provides no benefit to claimant", () => {
         expect(within(resultsRegion).getByRole("status")).toHaveTextContent(
             EN_US_BUNDLE.noAotcBenefitSummary,
         );
+        expect(within(resultsRegion).getByRole("status")).toHaveTextContent("⚠");
     });
 
     it("publishes early Results when AGI phases out AOTC and NC is entered while TBNC is omitted", () => {
