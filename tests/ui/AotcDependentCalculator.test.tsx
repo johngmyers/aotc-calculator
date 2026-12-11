@@ -25,7 +25,7 @@ describe("AotcDependentCalculator", () => {
         expect(
             screen.getByRole("heading", {
                 level: 1,
-                name: "American Opportunity Tax Credit (AOTC) Optimizing Calculator",
+                name: "Education-Credit Optimizing Calculator",
             }),
         ).toBeInTheDocument();
 
@@ -1052,4 +1052,34 @@ describe("Student section", () => {
             expect(screen.getByRole("region", {name: "Esultsray"})).not.toHaveTextContent("Second student"),
         );
     }, 15000);
+
+    it("focuses the new student's name field after adding a student", () => {
+        render(<AotcDependentCalculator t={pig} now={new Date(2026, 11, 1)}/>);
+
+        fireEvent.click(screen.getByRole("button", {name: "Addyay udentstay"}));
+
+        const secondStudent = screen
+            .getByRole("heading", {name: "Udentstay 2"})
+            .closest("section")!;
+        const studentName = within(secondStudent).getByLabelText("Amenay");
+        expect(document.activeElement).toBe(studentName);
+    });
+
+    it("focuses the add student button after removing a student", () => {
+        render(<AotcDependentCalculator t={pig} now={new Date(2026, 11, 1)}/>);
+
+        for (let studentNumber = 2; studentNumber <= 5; studentNumber++) {
+            fireEvent.click(screen.getByRole("button", {name: "Addyay udentstay"}));
+        }
+
+        const fifthStudent = screen
+            .getByRole("heading", {name: "Udentstay 5"})
+            .closest("section")!;
+        fireEvent.click(
+            within(fifthStudent).getByRole("button", {name: "Emoveray udentstay"}),
+        );
+
+        const addButton = screen.getByRole("button", {name: "Addyay udentstay"});
+        expect(document.activeElement).toBe(addButton);
+    });
 });

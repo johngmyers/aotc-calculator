@@ -22,6 +22,7 @@ export interface StudentSectionProps {
     llcRules?: LlcRules
     expensesCap: number
     onNameChange: (name: string) => void
+    nameInputRef?: (input: HTMLInputElement | null) => void
     onExpenseCostsChange: (expenseCosts: StudentExpenseCost[]) => void
     onErrorResultChange: (errorResult: StudentSectionErrorResult | undefined) => void
     onRemove?: () => void
@@ -180,6 +181,7 @@ export function StudentSection({
                                    llcRules,
                                    expensesCap,
                                    onNameChange,
+                                   nameInputRef,
                                    onExpenseCostsChange,
                                    onErrorResultChange,
                                    onRemove,
@@ -414,6 +416,7 @@ export function StudentSection({
                 <label htmlFor={nameInputId}>{t("studentNameLabel")}</label>{" "}
                 <input
                     id={nameInputId}
+                    ref={nameInputRef}
                     type="text"
                     value={rawName}
                     onChange={(e) => setRawName(e.target.value)}

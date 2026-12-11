@@ -1,4 +1,14 @@
-import {lazy, ReactNode, Suspense, useCallback, useId, useMemo, useRef, useState} from "react";
+import {
+    lazy,
+    ReactNode,
+    Suspense,
+    useCallback,
+    useId,
+    useLayoutEffect,
+    useMemo,
+    useRef,
+    useState,
+} from "react";
 import {getTranslator, Translator} from "./i18n.js";
 import {HelpTooltip} from "./HelpTooltip.js";
 import {FederalRules, FederalTaxYear, FilingStatus} from "../rules/federal.js";
@@ -76,6 +86,9 @@ export function AotcDependentCalculator({
     })
 
     const [visibleStudentCount, setVisibleStudentCount] = useState(1);
+    const studentNameInputRefs = useRef<Array<HTMLInputElement | null>>([]);
+    const addStudentButtonRef = useRef<HTMLButtonElement>(null);
+    const pendingStudentFocusRef = useRef<"student-name" | "add-student" | null>(null);
     const [studentNames, setStudentNames] = useState<string[]>(() =>
         Array.from({length: MAX_STUDENTS}, () => ""),
     );
@@ -131,11 +144,21 @@ export function AotcDependentCalculator({
         [],
     );
     const addStudent = useCallback(() => {
+        pendingStudentFocusRef.current = "student-name";
         setVisibleStudentCount((previous) => Math.min(previous + 1, MAX_STUDENTS));
     }, []);
     const removeLastStudent = useCallback(() => {
+        pendingStudentFocusRef.current = "add-student";
         setVisibleStudentCount((previous) => Math.max(previous - 1, 1));
     }, []);
+    useLayoutEffect(() => {
+        if (pendingStudentFocusRef.current === "student-name") {
+            studentNameInputRefs.current[visibleStudentCount - 1]?.focus();
+        } else if (pendingStudentFocusRef.current === "add-student") {
+            addStudentButtonRef.current?.focus();
+        }
+        pendingStudentFocusRef.current = null;
+    }, [visibleStudentCount]);
 
     return wrapNodes("main", {className: "aotc-dependent-calculator"}, () => {
         let ignoreRest = false;
@@ -334,6 +357,9 @@ export function AotcDependentCalculator({
                     llcRules={claimantTaxRules.llc}
                     expensesCap={claimantTaxRules.aotc?.secondTierCap ?? 1}
                     onNameChange={getStudentNameChangeHandler(index)}
+                    nameInputRef={(input) => {
+                        studentNameInputRefs.current[index] = input;
+                    }}
                     onExpenseCostsChange={setStudentExpenseCostsAt(index)}
                     onErrorResultChange={getStudentErrorResultChangeHandler(index)}
                     onRemove={index === visibleStudentCount - 1 && index > 0 ? removeLastStudent : undefined}
@@ -357,7 +383,12 @@ export function AotcDependentCalculator({
 
         if (!ignoreRest && visibleStudentCount < MAX_STUDENTS) {
             sections.push(
-                <button key="add-student" type="button" onClick={addStudent}>
+                <button
+                    key="add-student"
+                    ref={addStudentButtonRef}
+                    type="button"
+                    onClick={addStudent}
+                >
                     {t("addStudentLabel")}
                 </button>,
             );
